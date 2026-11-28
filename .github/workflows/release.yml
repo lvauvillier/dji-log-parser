@@ -16,6 +16,8 @@ jobs:
       - uses: taiki-e/create-gh-release-action@v1
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
+          # The notes of the release are the section of its version
+          changelog: CHANGELOG.md
 
   upload-assets:
     needs: create-release

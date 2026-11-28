@@ -1,0 +1,285 @@
+# Changelog
+
+## [0.6.0] - 2026-11-28
+
+This release checks the parser on a corpus of about 200 real logs, from version 1 to 14, decodes
+many more records and adds them to the frames. It contains breaking changes in the records, the
+frames, the CSV export and the JS package.
+
+### Breaking changes
+
+#### Records
+
+- `OSD`: `is_gpd_used` is renamed `is_gps_used` and `is_acceletor_over_range` is renamed
+  `is_accelerometer_over_range`; `battery`, which wasn't a battery value, is removed.
+- `SmartBattery`: `safe_fly_radius` and `volume_consume`, of unknown meaning, are removed.
+- `SmartBatteryDynamic`: `battery_state`, of unknown meaning, is removed: it could exceed the
+  integers of JavaScript (#46).
+- `SmartBatteryStatic`, `SmartBatteryDynamic` and `SmartBatterySingleVoltage` are serialized in
+  camelCase, like the other records.
+- `OFDM`: `signal_percent` is renamed `signal`: it is a raw value, not a percentage on OcuSync
+  links.
+- `AppJoystick`: the sticks are raw `u16` values instead of `f32`.
+- `AppGPS`: the latitude and the longitude were swapped.
+- `ComponentSerial`: the index of the component is read in `index`, and `component_type` no longer
+  mixes it; `Ssd` and `Gimbal` types are added.
+- `Firmware`: the record is a list of `versions`, each with its `sender_type`, `index` and four
+  numbers; `SenderType::None` is removed. Before version 8, the record has another content and is
+  read as unknown.
+- `GOBusiness`: the `level` of the messages are `u8`.
+
+#### Frames
+
+- `battery` is the total of all the batteries on aircraft with several batteries; each battery is
+  in `battery1` and `battery2`.
+- `camera.isPhoto` is set in one frame per photo, instead of the frames of every camera record
+  holding the photo flag (#48).
+- `rc.uplinkSignal` and `rc.downlinkSignal` are percentages on OcuSync links, where the raw value
+  goes up to 90 (#40).
+- `home.altitude`, and so `osd.altitude`, come from the GNSS on the aircraft with ground station
+  records (enterprise aircraft), instead of the barometer (#32).
+- `home.latitude` and `home.longitude` are no longer set to the out of range value written before
+  the GNSS fix.
+
+#### Details
+
+- `take_off_altitude` is in meters: it was in decimeters.
+- `total_distance` is in meters in version 14 logs: it was in kilometers.
+
+#### CSV export
+
+- The columns of the separate batteries, of the RTK, of the sticks and position of the app, of the
+  serial numbers and of the firmware versions are written only when the log has them.
+- `OSD.isGPDUsed` and `OSD.isAcceletorOverRange` are renamed `OSD.isGPSUsed` and
+  `OSD.isAccelerometerOverRange`.
+
+#### JS package
+
+- The package is built from the web target of wasm-pack, with the wasm inlined: its file is
+  `dji_log_parser_js.js` instead of `.mjs`, and it has no default export anymore.
+- Errors are `Error` objects instead of strings, and invalid keychains throw an error instead of
+  panicking.
+- The types use `Symbol.dispose`: TypeScript needs the `esnext` library or `skipLibCheck`.
+
+### Added
+
+#### Records
+
+- Decoded records: `VisionGroup` (obstacle detection and avoidance), `AppJoystick`,
+  `ADSBFlightData` (manned aircraft around the drone), `AircraftInfo` (serial numbers and total
+  flight time), `GroundStationPushData` (positions and geoid height of enterprise aircraft),
+  `FlightControllerCommonOSDField` (battery times), `RTKDifference` (with the QZSS satellites of
+  recent aircraft) and `GOBusiness` (messages of DJI Fly).
+- More fields: the wind, the position source, the battery thresholds, the motor fail reason and
+  the control device of the OSD; the mode switch, record button and right dial of the RC; the low
+  and critical warnings of the SmartBattery status; the remaining energy, production date,
+  manufacturer and model of the battery records; the flight counter of the home records; the gimbal
+  type of the recover records.
+- Product and drone types of recent aircraft, such as the Mini 3, Mini 5 Pro, Neo, Flip, Air 3S,
+  Mavic 4 Pro, Neo 2, Lito X1 and Matrice 400, with their number of battery cells.
+
+#### Frames
+
+- `vision`: the obstacle avoidance flags and the closest obstacle in each direction.
+- `rtk`: the RTK solution, its precision, its satellites and its altitude.
+- `serial`: the full serial numbers of the aircraft, the remote controller, the batteries, the
+  cameras, the gimbals and the SSD (#41).
+- `firmware`: the firmware versions of the components.
+- `osd`: `mileage`, `hSpeed`, `hSpeedMax`, `directionOfTravel`, the wind, the position source, the
+  motor fail reason and the control device.
+- `battery`: the flight time left, the return home and landing needs, the warning thresholds and
+  actions, the status and the return home status; the current and temperature of the
+  CenterBattery records.
+- `home`: `distance`, `distanceMax` and `aircraftHeadDirection`.
+- `rc`: the mode switch, the normalized sticks from -1 to 1 and the failsafe action.
+- `app`: the sticks of the aircraft flown from the app, raw and normalized, the position of the
+  mobile device, and the messages of DJI Fly in the tips and warnings.
+- `FrameDetails`: `startTime` and `productType`.
+
+#### API
+
+- `DJILog::records_iter` and `DJILog::frames_iter` read the records and the frames one by one,
+  without keeping them in memory.
+
+#### CLI
+
+- `--keychains` reads the keychains from a file, and `--save-keychains` writes the fetched ones,
+  to read a log again offline.
+- The Api Key can be given in the `DJI_API_KEY` environment variable.
+- When the DJI API rejects the department of the log, the departments of the DJI apps are tried.
+- Errors are reported with a message and an exit code instead of a panic.
+
+### Fixed
+
+- Records longer than 255 bytes, up to version 12, whose length overflows its byte.
+- Records of types 57, 60, 61, 253 and 254 decrypted with the wrong key, which broke the records
+  that follow them, and records whose decrypted data didn't match their structure.
+- Encrypted records shorter than an AES block no longer panic (#43).
+- Corrupted logs and keychains return errors instead of panicking.
+- The last frame was dropped, and the data of a record cut off at the end of a truncated log was
+  lost.
+- Records lost after invalid data and after images cut at their thumbnail, and image markers not
+  followed by an image.
+- `SmartBatteryStatic` fields shifted by one byte from version 14 (#49), and SmartBatteryGroup
+  records of 2017 logs.
+- Records of versions 1 to 3 shorter than their structure, and app messages of version 7 and
+  later.
+- Fixed size strings are read up to their first nul byte, and the serial numbers of the recover
+  records with the length of the record.
+- The flight mode switch of the Mavic Pro, and the battery serial numbers of the Inspire 1 (#28).
+- The current and the temperature of the batteries of the logs with CenterBattery records were 0.
+
+### Changed
+
+- The records are dispatched on their type instead of trying each structure, which makes the
+  parsing faster.
+- The dependencies are updated, including binrw 0.15 and ureq 3.
+
+## [0.5.7] - 2025-04-26
+
+### Added
+
+- The CLI can set the department and the version of the keychain request
+  (`--api-custom-department`, `--api-custom-version`) (#24), and the library can build a keychain
+  request with custom parameters.
+- Missing `Department` values.
+
+## [0.5.6] - 2025-03-20
+
+### Fixed
+
+- Invalid department in the keychain request (#20, #21).
+
+### Changed
+
+- The KML altitude mode is absolute (#23).
+
+## [0.5.5] - 2025-02-10
+
+### Added
+
+- Mini 2 SE product type (#18).
+
+## [0.5.4] - 2024-11-03
+
+### Fixed
+
+- Typo in a column header of the CSV export.
+- Invalid date format of `CUSTOM.dateTime`.
+- `CAMERA.isVideo` not updated (#14).
+
+## [0.5.3] - 2024-09-10
+
+### Fixed
+
+- Flipped coordinates of the KML export (#13).
+
+## [0.5.2] - 2024-08-01
+
+### Added
+
+- Async keychain API, for non-blocking requests.
+- Custom endpoints for the keychain API.
+- The JS bindings work in browsers.
+
+## [0.5.1] - 2024-07-15
+
+### Changed
+
+- README updates.
+
+## [0.5.0] - 2024-07-15
+
+This version contains breaking changes. It adds normalized frames for an easy analysis, and
+NodeJS bindings, available on npm: https://www.npmjs.com/package/dji-log-parser-js
+
+### Added
+
+- Normalized frames API, used by the exporters.
+- CSV export.
+- NodeJS bindings.
+- ComponentSerial record.
+- GoHome mode and CompassCalibrationState values, and more OSD values.
+- Department enum.
+
+### Fixed
+
+- Camera SD card state parsing.
+- Parsing of version 1 and 2 logs.
+
+### Changed
+
+- `Info` is renamed `Details` and `RecoverInfo` is renamed `Recover`.
+- `s_wave_height` is in meters.
+
+## [0.4.0] - 2024-06-18
+
+### Added
+
+- RCDisplayField record (#7), and raw RC values.
+- Matrice 350 RTK and Avata 2 product types.
+- Missing cell voltages of the SmartBatteryGroup records.
+
+### Fixed
+
+- Recover the details offset when needed (#8).
+- UTF-8 decoding errors, and parsing of the app version.
+
+### Changed
+
+- The API consumes the bytes of the log.
+
+## [0.3.2] - 2024-03-27
+
+### Changed
+
+- README updates.
+
+## [0.3.1] - 2024-03-27
+
+### Added
+
+- KML export.
+- A fallback GPS position from the flight track for the extracted images.
+
+### Fixed
+
+- Latitude and longitude conversion of the EXIF metadata of the images (#6).
+- NaN values serialized as null in the GeoJSON export (#5).
+
+### Changed
+
+- The workspace is split between the library and the CLI.
+
+## [0.3.0] - 2024-03-20
+
+### Added
+
+- EXIF data in the extracted images, and separate paths for images and thumbnails.
+
+### Fixed
+
+- Malformed JPEG images.
+- Details layout of old formats, and details blocks shorter than 400 bytes (#4).
+
+## [0.2.0] - 2024-03-15
+
+### Added
+
+- GeoJSON export (`--geojson`).
+
+### Fixed
+
+- UTF-8 decoding errors (#2).
+
+## [0.1.1] - 2024-01-26
+
+### Added
+
+- Release workflow.
+
+## [0.1.0] - 2024-01-25
+
+First release: a library and a CLI to parse DJI txt logs of all versions, with the XOR and AES
+decoding, the keychain request to the DJI API, the records of the log, the JSON export and the
+extraction of the images.
