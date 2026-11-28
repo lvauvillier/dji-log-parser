@@ -494,7 +494,7 @@ dependencies = [
 
 [[package]]
 name = "dji-log-cli"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "chrono",
  "clap",
@@ -510,7 +510,7 @@ dependencies = [
 
 [[package]]
 name = "dji-log-parser"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "aes",
  "async-channel",
@@ -536,7 +536,7 @@ dependencies = [
 
 [[package]]
 name = "dji-log-parser-js"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "dji-log-parser",
  "js-sys",
