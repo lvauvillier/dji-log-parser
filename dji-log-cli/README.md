@@ -63,7 +63,7 @@ Several exports can be written in one run:
 
 | Option | Output |
 |---|---|
-| `-o, --output frames.json` | Frames in JSON (stdout without this option) |
+| `-o, --output frames.json` | Frames in JSON. Without this option, they go to stdout when no other export is given |
 | `-r, --raw` | Raw records instead of frames in the JSON output |
 | `-c, --csv frames.csv` | Frames in CSV, one column per field |
 | `-g, --geojson track.json` | Flight track in GeoJSON |

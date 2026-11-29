@@ -33,6 +33,11 @@ impl Exporter for JsonExporter {
         frames: &[Frame],
         args: &Cli,
     ) -> ExportResult {
+        // Other exports without --output: the JSON would flood the terminal
+        if args.output.is_none() && !args.raw && args.has_other_exports() {
+            return Ok(());
+        }
+
         let json_data = if args.raw {
             serde_json::to_string(&RecordJsonData {
                 version: parser.version,

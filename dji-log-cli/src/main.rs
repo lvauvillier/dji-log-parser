@@ -21,7 +21,8 @@ pub(crate) struct Cli {
     #[arg(value_name = "FILE")]
     filepath: String,
 
-    /// Write JSON output to FILE instead of stdout
+    /// Write JSON output to FILE instead of stdout. Without it, the JSON is written to stdout only
+    /// when no other export is given
     #[arg(short, long)]
     output: Option<String>,
 
@@ -76,6 +77,19 @@ pub(crate) struct Cli {
     /// Custom version for keychain request
     #[arg(long)]
     api_custom_version: Option<u16>,
+}
+
+impl Cli {
+    /// Whether an export other than JSON is given: the JSON then goes to stdout only with --raw
+    fn has_other_exports(&self) -> bool {
+        self.images.is_some()
+            || self.thumbnails.is_some()
+            || self.geojson.is_some()
+            || self.kml.is_some()
+            || self.csv.is_some()
+            || self.rrd.is_some()
+            || self.rerun
+    }
 }
 
 pub(crate) type ExportResult = Result<(), Box<dyn Error>>;
