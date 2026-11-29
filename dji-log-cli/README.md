@@ -6,6 +6,9 @@ including encrypted logs (version 13+).
 
 It is built on the [dji-log-parser](../dji-log-parser/README.md) library.
 
+First time? Follow the [step-by-step guide](../docs/getting-started.md): from the log on your phone
+to the flight in the Rerun viewer.
+
 ## Installation
 
 [Download](https://github.com/lvauvillier/dji-log-toolkit/releases) the binary of the latest

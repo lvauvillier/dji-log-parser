@@ -46,6 +46,9 @@ from version 1 to 14.
 
 ## Getting started
 
+New to the command line? The [step-by-step guide](docs/getting-started.md) goes from the log on
+your phone to the flight in the Rerun viewer, including the DJI API key.
+
 ### Command line
 
 [Download](https://github.com/lvauvillier/dji-log-toolkit/releases) the `dji-log` binary of the
