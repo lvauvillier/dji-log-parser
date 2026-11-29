@@ -1,11 +1,21 @@
 # Changelog
 
-## [Unreleased]
+## [0.7.0] - 2026-11-29
+
+This release adds a [Rerun](https://rerun.io) export to the CLI, to explore a flight in 3D, on a
+map and in plots: try the
+[demos](https://github.com/lvauvillier/dji-log-toolkit#try-it-in-your-browser) in your browser.
+A [step-by-step guide](https://github.com/lvauvillier/dji-log-toolkit/blob/master/docs/getting-started.md)
+goes from the log on the phone to the flight in the viewer.
 
 ### Changed
 
 - The repository is renamed `dji-log-toolkit`: it holds the library, the CLI and the JS bindings,
   whose names don't change.
+- CLI: without `--output`, the JSON is written to stdout only when no other export is given (or
+  with `--raw`): `dji-log --csv frames.csv log.txt` no longer floods the terminal with the JSON.
+- The READMEs are split per project: the library, the CLI and the JS package each have their own,
+  and the crates.io page of `dji-log-parser` shows the one of the library.
 
 ### Added
 
