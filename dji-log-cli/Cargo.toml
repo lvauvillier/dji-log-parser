@@ -23,5 +23,6 @@ geojson.workspace = true
 img-parts.workspace = true
 kamadak-exif.workspace = true
 kml.workspace = true
+rerun.workspace = true
 serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true

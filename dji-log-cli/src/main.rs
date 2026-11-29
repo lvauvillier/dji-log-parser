@@ -4,7 +4,9 @@ use dji_log_parser::keychain::KeychainFeaturePoint;
 use dji_log_parser::layout::auxiliary::Department;
 use dji_log_parser::record::Record;
 use dji_log_parser::DJILog;
-use exporters::{CSVExporter, GeoJsonExporter, ImageExporter, JsonExporter, KmlExporter};
+use exporters::{
+    CSVExporter, GeoJsonExporter, ImageExporter, JsonExporter, KmlExporter, RrdExporter,
+};
 use std::error::Error;
 use std::fs;
 use std::process::ExitCode;
@@ -42,6 +44,14 @@ pub(crate) struct Cli {
     /// Generate CSV file
     #[arg(short, long)]
     csv: Option<String>,
+
+    /// Generate a Rerun recording file (.rrd)
+    #[arg(long, value_name = "FILE")]
+    rrd: Option<String>,
+
+    /// Open the log in a Rerun viewer, started from the rerun executable of the PATH
+    #[arg(long)]
+    rerun: bool,
 
     /// DJI keychain Api Key, read from the DJI_API_KEY environment variable when not given
     #[arg(short, long, env = "DJI_API_KEY", hide_env_values = true)]
@@ -119,6 +129,7 @@ fn run(args: Cli) -> Result<(), Box<dyn Error>> {
         Box::new(GeoJsonExporter),
         Box::new(KmlExporter),
         Box::new(CSVExporter),
+        Box::new(RrdExporter),
     ];
 
     for exporter in exporters {

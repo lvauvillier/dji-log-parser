@@ -73,8 +73,28 @@ dji-log --keychains keychains.json --csv frames.csv DJIFlightRecord.txt
 - `--csv`: Generate a CSV file of frames
 - `--kml track.kml`: Generate a KML file of the flight track
 - `--geojson track.json`: Generate a GeoJSON file of the flight track
+- `--rrd flight.rrd`: Generate a [Rerun](https://rerun.io) recording of the flight
+- `--rerun`: Open the flight in a Rerun viewer, started from the `rerun` executable of the PATH
 
 Use `%d` in the images or thumbnails option to specify a sequence.
+
+### Rerun
+
+The Rerun recording has a map of the flight with the heading of the aircraft, the flight in 3D with
+its attitude, the direction of its camera and the obstacles detected around it, the states of the
+aircraft (flight mode, automatic actions, return to home, motors, video, RTK, wind), the tips and
+warnings of the app, the sticks, and plots of the frames (height and its limits, speed, attitude,
+gimbal, battery, cells, thresholds and remaining time, signal, GPS, obstacles, RTK precision), on a
+`flight_time` and a `time` timeline, in a tab per topic: Flight, Battery, Controls, Navigation and
+Details, with a tab for each battery of the drones with two batteries, and a Photos tab with the
+photos of the log in the 3D cameras that took them. It opens in the
+[Rerun viewer](https://rerun.io/docs/getting-started/installing-viewer) 0.43 or later, native or
+[web](https://app.rerun.io):
+
+```bash
+dji-log --keychains keychains.json --rrd flight.rrd DJIFlightRecord.txt
+rerun flight.rrd
+```
 
 ### Advanced Options
 

@@ -1,5 +1,20 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Frames: `battery1.cellVoltages` and `battery2.cellVoltages`, the cell voltages of each battery
+  of the drones with two batteries, when the log has them: the cells of the second battery were
+  not read. In the CSV, the `BATTERY1.cellVoltageN` and `BATTERY2.cellVoltageN` columns.
+- CLI: `--rrd` writes a [Rerun](https://rerun.io) recording of the flight, and `--rerun` opens it
+  in a Rerun viewer, with a layout of the views in a tab per topic: the track on a map and in 3D
+  with the attitude of the aircraft, the direction of its camera and the obstacles detected
+  around it, the sticks, the states of the aircraft (flight mode, automatic actions, return to
+  home, video, RTK, wind…), the events of the app, plots of the frames with the height and
+  battery limits, each battery of the drones with two batteries, the RTK precision of enterprise
+  drones, and the photos of the log in the cameras that took them.
+
 ## [0.6.0] - 2026-11-28
 
 This release checks the parser on a corpus of about 200 real logs, from version 1 to 14, decodes
