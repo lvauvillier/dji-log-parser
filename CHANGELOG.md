@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The repository is renamed `dji-log-toolkit`: it holds the library, the CLI and the JS bindings,
+  whose names don't change.
+
 ### Added
 
 - Frames: `battery1.cellVoltages` and `battery2.cellVoltages`, the cell voltages of each battery

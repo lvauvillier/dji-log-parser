@@ -1,206 +1,112 @@
-# dji-log-parser
+# dji-log-toolkit
 
 [![crates](https://img.shields.io/crates/v/dji-log-parser.svg)](https://crates.io/crates/dji-log-parser)
 [![docs.rs](https://docs.rs/dji-log-parser/badge.svg)](https://docs.rs/dji-log-parser)
+[![npm](https://img.shields.io/npm/v/dji-log-parser-js.svg)](https://www.npmjs.com/package/dji-log-parser-js)
 
-A library and CLI tool for parsing DJI txt logs with support for all log versions and encryptions.
+A toolkit to read, export and explore DJI flight logs (`DJIFlightRecord_*.txt`): all log versions,
+from the Phantom 3 and Inspire 1 to the latest drones, including encrypted logs.
 
-## Features
+[![A flight in the Rerun viewer](docs/images/rerun-flight.jpg)](https://app.rerun.io/version/0.43.2/?url=https%3A%2F%2Fraw.githubusercontent.com%2Flvauvillier%2Fdji-log-toolkit%2Fdemos%2Fphantom4pro.rrd)
 
-- Parse records and extract embedded images from DJI logs
-- Normalize records across different log versions for a consistent frame format: position,
-  attitude, speeds, batteries, RC, camera, gimbal, obstacle avoidance, RTK, serial numbers and
-  firmware versions
-- Export frames to CSV for easy analysis
-- Generate flight tracks in GeoJSON and KML formats
-- Support for all log versions, including encrypted logs (version 13+), checked on a
-  [corpus](dji-log-parser/tests/corpus/README.md) of real logs from version 1 to 14
-- Read large logs record by record, without keeping them in memory
-- JavaScript bindings, for Node and browsers: [dji-log-parser-js](https://www.npmjs.com/package/dji-log-parser-js)
+### Try it in your browser
 
-## Encryption in Version 13 and Later
+Real flights exported with `dji-log --rrd`, ready to explore in the [Rerun](https://rerun.io) web
+viewer: no install, one click.
 
-Starting with version 13, log records are AES encrypted and require a specific keychain for decryption. This keychain must be obtained from DJI using their API. An apiKey is necessary to access the DJI API.
+| Flight | What to look at | |
+|---|---|---|
+| **Phantom 4 Pro**<br>16 min, 2.7 km | The flight in 3D and on the map, obstacle avoidance, photos | [![Try it](https://img.shields.io/badge/%E2%96%B6%20Try%20it-2ea44f?style=for-the-badge)](https://app.rerun.io/version/0.43.2/?url=https%3A%2F%2Fraw.githubusercontent.com%2Flvauvillier%2Fdji-log-toolkit%2Fdemos%2Fphantom4pro.rrd) |
+| **Inspire 2**<br>16 min, 4 km | Two batteries side by side, photos in the cameras that took them | [![Try it](https://img.shields.io/badge/%E2%96%B6%20Try%20it-2ea44f?style=for-the-badge)](https://app.rerun.io/version/0.43.2/?url=https%3A%2F%2Fraw.githubusercontent.com%2Flvauvillier%2Fdji-log-toolkit%2Fdemos%2Finspire2.rrd) |
+| **Spark**<br>13 min | ActiveTrack and the virtual sticks of the app, tips and warnings, return to home on low battery | [![Try it](https://img.shields.io/badge/%E2%96%B6%20Try%20it-2ea44f?style=for-the-badge)](https://app.rerun.io/version/0.43.2/?url=https%3A%2F%2Fraw.githubusercontent.com%2Flvauvillier%2Fdji-log-toolkit%2Fdemos%2Fspark.rrd) |
 
-Once keychains are retrieved from DJI API, they can be stored along with the original log for further offline use.
+<table>
+  <tr>
+    <td><a href="https://app.rerun.io/version/0.43.2/?url=https%3A%2F%2Fraw.githubusercontent.com%2Flvauvillier%2Fdji-log-toolkit%2Fdemos%2Finspire2.rrd"><img src="docs/images/rerun-photos.jpg" alt="Photos tab"></a></td>
+    <td><a href="https://app.rerun.io/version/0.43.2/?url=https%3A%2F%2Fraw.githubusercontent.com%2Flvauvillier%2Fdji-log-toolkit%2Fdemos%2Finspire2.rrd"><img src="docs/images/rerun-battery.jpg" alt="Battery tab"></a></td>
+    <td><a href="https://app.rerun.io/version/0.43.2/?url=https%3A%2F%2Fraw.githubusercontent.com%2Flvauvillier%2Fdji-log-toolkit%2Fdemos%2Fspark.rrd"><img src="docs/images/rerun-details.jpg" alt="Details tab"></a></td>
+  </tr>
+</table>
 
-### Obtaining an ApiKey
+The logs of the demos come from the
+[VTO Drone Forensics Program](https://cfreds-archive.nist.gov/drone-images.html) dataset (MIT).
 
-To acquire an apiKey, follow these steps:
+## What you can do
 
-1. Visit [DJI Developer Technologies](https://developer.dji.com/user) and log in.
-2. Click `CREATE APP`, choose `Open API` as the App Type, and provide the necessary details like `App Name`, `Category`, and `Description`.
-3. After creating the app, activate it through the link sent to your email.
-4. On your developer user page, find your app's details to retrieve the ApiKey (labeled as the SDK key or App Key).
+| | |
+|---|---|
+| **Read** | All log versions, from 1 to 14, including encrypted logs (version 13+) with keychains that can be kept for offline use. Large logs are read record by record |
+| **Normalize** | One frame format for all versions, about 10 per second: position, attitude, speeds, batteries and their cells, RC, camera, gimbal, obstacle avoidance, RTK, tips and warnings of the app, serial numbers and firmware versions |
+| **Export** | JSON (frames or raw records), CSV, GeoJSON and KML tracks, photos and thumbnails embedded in the logs |
+| **Explore** | A [Rerun](https://rerun.io) recording of the flight: the flight in 3D with the attitude, the camera and the obstacles, the map, the states of the aircraft, the events of the app, and plots of the frames, in a tab per topic |
+| **Integrate** | A Rust library, and JavaScript bindings for Node and browsers, with TypeScript types |
 
-## Cli Usage
+The parser is checked on a [corpus](dji-log-parser/tests/corpus/README.md) of about 200 real logs,
+from version 1 to 14.
 
-### Installation
+## Getting started
 
-[Download](https://github.com/lvauvillier/dji-log-parser/releases) binary from latest release
+### Command line
 
-### Basic usage
-
-```bash
-dji-log --api-key __DJI_API_KEY__ DJIFlightRecord.txt > frames.json
-```
-
-or with an output arg
-
-```bash
-dji-log --api-key __DJI_API_KEY__ --output frames.json DJIFlightRecord.txt
-```
-
-The Api Key can also be set in the `DJI_API_KEY` environment variable:
+[Download](https://github.com/lvauvillier/dji-log-toolkit/releases) the `dji-log` binary of the
+latest release, then:
 
 ```bash
-export DJI_API_KEY=__DJI_API_KEY__
-dji-log --output frames.json DJIFlightRecord.txt
+dji-log --csv frames.csv --kml track.kml DJIFlightRecord.txt
+dji-log --rrd flight.rrd DJIFlightRecord.txt && rerun flight.rrd
 ```
 
-Keychains can be saved once fetched, to read the log again offline:
+See the [CLI README](dji-log-cli/README.md).
+
+### Rust
 
 ```bash
-dji-log --save-keychains keychains.json --output frames.json DJIFlightRecord.txt
-dji-log --keychains keychains.json --csv frames.csv DJIFlightRecord.txt
+cargo add dji-log-parser
 ```
 
-### Additional Options
+```rust
+let parser = DJILog::from_bytes(std::fs::read("DJIFlightRecord.txt")?)?;
+let frames = parser.frames(None)?;
+```
 
-- `--raw`: Export raw records instead of normalized frames
-- `--images image%d.jpeg`: Extract embedded images
-- `--thumbnails thumbnail%d.jpeg`: Extract thumbnails
-- `--csv`: Generate a CSV file of frames
-- `--kml track.kml`: Generate a KML file of the flight track
-- `--geojson track.json`: Generate a GeoJSON file of the flight track
-- `--rrd flight.rrd`: Generate a [Rerun](https://rerun.io) recording of the flight
-- `--rerun`: Open the flight in a Rerun viewer, started from the `rerun` executable of the PATH
+See the [library README](dji-log-parser/README.md) and the
+[documentation](https://docs.rs/dji-log-parser).
 
-Use `%d` in the images or thumbnails option to specify a sequence.
-
-### Rerun
-
-The Rerun recording has a map of the flight with the heading of the aircraft, the flight in 3D with
-its attitude, the direction of its camera and the obstacles detected around it, the states of the
-aircraft (flight mode, automatic actions, return to home, motors, video, RTK, wind), the tips and
-warnings of the app, the sticks, and plots of the frames (height and its limits, speed, attitude,
-gimbal, battery, cells, thresholds and remaining time, signal, GPS, obstacles, RTK precision), on a
-`flight_time` and a `time` timeline, in a tab per topic: Flight, Battery, Controls, Navigation and
-Details, with a tab for each battery of the drones with two batteries, and a Photos tab with the
-photos of the log in the 3D cameras that took them. It opens in the
-[Rerun viewer](https://rerun.io/docs/getting-started/installing-viewer) 0.43 or later, native or
-[web](https://app.rerun.io):
+### JavaScript
 
 ```bash
-dji-log --keychains keychains.json --rrd flight.rrd DJIFlightRecord.txt
-rerun flight.rrd
+npm install dji-log-parser-js
 ```
 
-### Advanced Options
+```js
+import { DJILog } from "dji-log-parser-js";
 
-- `--api-custom-department`: Manually set the department on keychains apis request. Without it,
-  the departments of the DJI apps are tried when the one of the log is rejected
-- `--api-custom-version`: Manually set the version on keychains apis request
-
-For a complete list of options, run:
-
-```bash
-dji-log --help
+const parser = new DJILog(buffer);
+const frames = parser.frames();
 ```
 
-## Library Usage
+See the [npm package README](dji-log-parser-js/README.pkg.md).
 
-### Initialization
+## Encrypted logs
 
-Initialize a `DJILog` instance from a byte slice to access version information and metadata:
+Logs version 13 and later need an API key from DJI to be decrypted: see
+[how to obtain one](docs/encryption.md).
 
-```rust
-let parser = DJILog::from_bytes(bytes).unwrap();
-```
+## Projects
 
-### Access general data
+| Project | Description | Published |
+|---|---|---|
+| [dji-log-parser](dji-log-parser/README.md) | The Rust library | [crates.io](https://crates.io/crates/dji-log-parser) |
+| [dji-log-cli](dji-log-cli/README.md) | The `dji-log` command line tool | [GitHub releases](https://github.com/lvauvillier/dji-log-toolkit/releases) |
+| [dji-log-parser-js](dji-log-parser-js/README.pkg.md) | The JavaScript bindings, in WebAssembly | [npm](https://www.npmjs.com/package/dji-log-parser-js) |
 
-General data are not encrypted and can be accessed from the parser for all log versions:
+## Supported aircraft
 
-```rust
-// Print the log version
-println!("Version: {:?}", parser.version);
-
-// Print the log details section
-println!("Details: {:?}", parser.details);
-```
-
-### Retrieve keychains
-
-For logs version 13 and later, keychains must be retrieved from the DJI API to decode the records:
-
-```rust
-// Replace `__DJI_API_KEY__` with your actual apiKey
-let keychains = parser.fetch_keychains("__DJI_API_KEY__").unwrap();
-```
-
-Keychains can be retrieved once, serialized, and stored along with the log file for future offline use:
-
-```rust
-std::fs::write("keychains.json", serde_json::to_string(&keychains).unwrap()).unwrap();
-
-let keychains: Vec<Vec<KeychainFeaturePoint>> =
-    serde_json::from_slice(&std::fs::read("keychains.json").unwrap()).unwrap();
-```
-
-### Accessing Frames
-
-Decrypt frames based on the log file version.
-
-A `Frame` is a standardized representation of log data, normalized across different log versions.
-It provides a consistent and easy-to-use format for analyzing and processing DJI log information.
-
-For versions prior to 13:
-
-```rust
-let frames = parser.frames(None);
-```
-
-For version 13 and later:
-
-```rust
-let frames = parser.frames(Some(keychains));
-```
-
-Each frame holds the state of the aircraft at an OSD record (about 10 per second), in sections:
-`osd`, `gimbal`, `camera`, `rc`, `battery` (with `battery1` and `battery2` on aircraft with
-several batteries), `home`, `recover`, `app`, `vision`, `rtk`, `serial`, `firmware` and `custom`.
-
-### Accessing raw Records
-
-Decrypt raw records based on the log file version.
-For versions prior to 13:
-
-```rust
-let records = parser.records(None);
-```
-
-For version 13 and later:
-
-```rust
-let records = parser.records(Some(keychains));
-```
-
-### Reading large logs
-
-`records_iter` and `frames_iter` read the records and the frames one by one, without keeping them
-all in memory:
-
-```rust
-let max_height = parser
-    .frames_iter(Some(keychains))
-    .unwrap()
-    .map(|frame| frame.osd.height)
-    .fold(0.0, f32::max);
-```
-
-For more information, including a more detailed overview of the log format, [visit the documentation](https://docs.rs/dji-log-parser).
+The corpus has logs of the Phantom 3, 4 and 4 Pro, Inspire 1 and 2, Spark, Mavic Pro, Air, Air 2S,
+2, 2 Enterprise, 3 Enterprise and 4 Pro, Mini 2, 4 Pro and 5 Pro, Neo 2, Matrice 30, 350 RTK and
+600 Pro, among others. Logs of other aircraft are read as well, as long as their log version is
+supported.
 
 ## License
 
-dji-log-parser is available under the MIT license. See the [LICENSE](LICENSE) file for more info.
+dji-log-toolkit is available under the MIT license. See the [LICENSE](LICENSE) file for more info.

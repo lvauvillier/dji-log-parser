@@ -9,7 +9,7 @@ license.workspace = true
 keywords.workspace = true
 edition.workspace = true
 publish = true
-readme = "../README.md"
+readme = "README.md"
 # Real flight logs used by snapshot tests: not needed by crate users
 exclude = ["tests"]
 
