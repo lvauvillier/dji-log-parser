@@ -42,6 +42,14 @@ impl Exporter for CSVExporter {
             let missing_sections: Vec<&str> = [
                 ("BATTERY1.", has(|frame| frame.battery1.voltage.is_some())),
                 ("BATTERY2.", has(|frame| frame.battery2.voltage.is_some())),
+                (
+                    "BATTERY1.cellVoltage",
+                    has(|frame| frame.battery1.cell_voltages.is_some()),
+                ),
+                (
+                    "BATTERY2.cellVoltage",
+                    has(|frame| frame.battery2.cell_voltages.is_some()),
+                ),
                 ("RTK.", has(|frame| frame.rtk.solution.is_some())),
                 // Also the normalized sticks: their names start with the same prefixes
                 ("APP.aileron", has_app_sticks),
@@ -137,17 +145,65 @@ impl Exporter for CSVExporter {
                     .collect()
             };
 
+            let battery_cells = BatteryCells::new(&headers, first_frame);
             writer.write_record(keep(headers))?;
             for frame in frames {
-                let fields = serialize_fields(&FrameWithDetails {
-                    frame,
-                    details: &details,
-                });
-                writer.write_record(keep(fields))?;
+                writer.write_record(keep(battery_cells.fields(frame, &details)))?;
             }
             writer.flush()?;
         }
         Ok(())
+    }
+}
+
+/// The columns of the cell voltages of each battery: their list, of varying length, can't be
+/// serialized as CSV columns, so each battery has a column per cell of the aircraft, empty without
+/// the cells of the battery
+struct BatteryCells {
+    /// Number of cells of the aircraft
+    cell_num: usize,
+    /// Positions of the first cell column of the batteries 1 and 2
+    positions: [usize; 2],
+}
+
+impl BatteryCells {
+    fn new(headers: &[String], frame: &Frame) -> Self {
+        let first_cell = |battery: &str| {
+            let header = format!("{battery}.cellVoltage1");
+            headers
+                .iter()
+                .position(|name| *name == header)
+                .unwrap_or_default()
+        };
+        Self {
+            cell_num: frame.battery.cell_num.into(),
+            positions: [first_cell("BATTERY1"), first_cell("BATTERY2")],
+        }
+    }
+
+    /// The fields of a row, with the cell voltages of each battery in their columns
+    fn fields(&self, frame: &Frame, details: &FrameDetails) -> Vec<String> {
+        let mut frame = frame.clone();
+        let cells = [
+            frame.battery1.cell_voltages.take(),
+            frame.battery2.cell_voltages.take(),
+        ];
+        // Without them, the cells of each battery are serialized as a single empty field
+        let mut fields = serialize_fields(&FrameWithDetails {
+            frame: &frame,
+            details,
+        });
+        for (position, cells) in self.positions.into_iter().zip(cells) {
+            let voltages = (0..self.cell_num).map(|cell| {
+                cells
+                    .as_ref()
+                    .and_then(|cells| cells.get(cell))
+                    .map(|voltage| format!("{voltage:?}"))
+                    .unwrap_or_default()
+            });
+            fields.splice(position..=position, voltages);
+        }
+        fields
     }
 }
 
@@ -396,5 +452,54 @@ fn get_headers(frame: &Frame) -> Vec<String> {
         "DETAILS.productType".to_string(),      // Model of the aircraft
     ]);
 
+    // The cell voltages of each battery, after its other values
+    for battery in ["BATTERY1", "BATTERY2"] {
+        let temperature = format!("{battery}.temperature");
+        if let Some(position) = headers.iter().position(|name| *name == temperature) {
+            let cells =
+                (1..=frame.battery.cell_num).map(|cell| format!("{battery}.cellVoltage{cell}"));
+            headers.splice(position + 1..position + 1, cells);
+        }
+    }
+
     headers
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{get_headers, BatteryCells};
+    use dji_log_parser::frame::{Frame, FrameDetails};
+    use dji_log_parser::DJILog;
+
+    /// A frame of a drone with two batteries of 6 cells, with the cells of the first one only
+    fn frame() -> Frame {
+        let mut frame = Frame::default();
+        frame.battery.cell_num = 6;
+        frame.battery.cell_voltages = vec![3.8; 6];
+        frame.battery1.voltage = Some(22.8);
+        frame.battery1.cell_voltages = Some(vec![3.81, 3.82, 3.83, 3.84, 3.85, 4.0]);
+        frame.battery2.voltage = Some(22.9);
+        frame.home.latitude = 45.5;
+        frame
+    }
+
+    #[test]
+    fn battery_cells_keep_the_fields_in_their_columns() {
+        let frame = frame();
+        let headers = get_headers(&frame);
+        let log = DJILog::from_bytes(
+            include_bytes!("../../../dji-log-parser/tests/fixtures/v8_mavicpro.txt").to_vec(),
+        )
+        .unwrap();
+        let details: FrameDetails = log.details.into();
+        let fields = BatteryCells::new(&headers, &frame).fields(&frame, &details);
+        assert_eq!(fields.len(), headers.len());
+
+        let field = |header: &str| &fields[headers.iter().position(|name| name == header).unwrap()];
+        assert_eq!(field("BATTERY1.cellVoltage1"), "3.81");
+        assert_eq!(field("BATTERY1.cellVoltage6"), "4.0");
+        assert_eq!(field("BATTERY2.voltage"), "22.9");
+        assert_eq!(field("BATTERY2.cellVoltage1"), "");
+        assert_eq!(field("HOME.latitude"), "45.5");
+    }
 }

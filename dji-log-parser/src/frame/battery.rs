@@ -97,6 +97,9 @@ pub struct FrameBatteryPack {
     /// Battery temperature
     #[cfg_attr(target_arch = "wasm32", tsify(optional))]
     pub temperature: Option<f32>,
+    /// Cell voltages, in the logs with the cells of this battery
+    #[cfg_attr(target_arch = "wasm32", tsify(optional))]
+    pub cell_voltages: Option<Vec<f32>>,
 }
 
 impl FrameBatteryPack {

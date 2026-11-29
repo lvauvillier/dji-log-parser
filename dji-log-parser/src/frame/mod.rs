@@ -495,20 +495,26 @@ impl FrameBuilder {
                         frame.battery.temperature = battery.temperature;
                     }
                 }
-                // The cell voltages of one battery only
-                SmartBatteryGroup::SmartBatterySingleVoltage(battery) if battery.index <= 1 => {
-                    let cell_num = frame
-                        .battery
-                        .cell_voltages
-                        .len()
-                        .min(battery.cell_count as usize);
+                SmartBatteryGroup::SmartBatterySingleVoltage(battery) => {
+                    match battery.index {
+                        1 => frame.battery1.cell_voltages = Some(battery.cell_voltages.clone()),
+                        2 => frame.battery2.cell_voltages = Some(battery.cell_voltages.clone()),
+                        _ => {}
+                    }
+                    // The cells of the first battery stand for all of them
+                    if battery.index <= 1 {
+                        let cell_num = frame
+                            .battery
+                            .cell_voltages
+                            .len()
+                            .min(battery.cell_count as usize);
 
-                    frame.battery.is_cell_voltage_estimated = false;
+                        frame.battery.is_cell_voltage_estimated = false;
 
-                    frame.battery.cell_voltages[..cell_num]
-                        .copy_from_slice(&battery.cell_voltages[..cell_num]);
+                        frame.battery.cell_voltages[..cell_num]
+                            .copy_from_slice(&battery.cell_voltages[..cell_num]);
+                    }
                 }
-                SmartBatteryGroup::SmartBatterySingleVoltage(_) => {}
             },
             Record::VisionGroup(group) => {
                 for entry in &group.entries {

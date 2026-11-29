@@ -207,7 +207,8 @@ expression: "summarize(fixture(\"v10_phantom4pro.txt\"), None)"
           "current": null,
           "currentCapacity": null,
           "fullCapacity": null,
-          "temperature": null
+          "temperature": null,
+          "cellVoltages": null
         },
         "battery2": {
           "chargeLevel": null,
@@ -215,7 +216,8 @@ expression: "summarize(fixture(\"v10_phantom4pro.txt\"), None)"
           "current": null,
           "currentCapacity": null,
           "fullCapacity": null,
-          "temperature": null
+          "temperature": null,
+          "cellVoltages": null
         },
         "home": {
           "latitude": 0.0,
@@ -448,7 +450,8 @@ expression: "summarize(fixture(\"v10_phantom4pro.txt\"), None)"
           "current": null,
           "currentCapacity": null,
           "fullCapacity": null,
-          "temperature": null
+          "temperature": null,
+          "cellVoltages": null
         },
         "battery2": {
           "chargeLevel": null,
@@ -456,7 +459,8 @@ expression: "summarize(fixture(\"v10_phantom4pro.txt\"), None)"
           "current": null,
           "currentCapacity": null,
           "fullCapacity": null,
-          "temperature": null
+          "temperature": null,
+          "cellVoltages": null
         },
         "home": {
           "latitude": 39.96117754366448,
@@ -689,7 +693,8 @@ expression: "summarize(fixture(\"v10_phantom4pro.txt\"), None)"
           "current": null,
           "currentCapacity": null,
           "fullCapacity": null,
-          "temperature": null
+          "temperature": null,
+          "cellVoltages": null
         },
         "battery2": {
           "chargeLevel": null,
@@ -697,7 +702,8 @@ expression: "summarize(fixture(\"v10_phantom4pro.txt\"), None)"
           "current": null,
           "currentCapacity": null,
           "fullCapacity": null,
-          "temperature": null
+          "temperature": null,
+          "cellVoltages": null
         },
         "home": {
           "latitude": 39.96117279796969,

@@ -210,7 +210,8 @@ expression: "summarize(fixture(\"v14_mini4pro.txt\"),\nSome(keychains(\"v14_mini
           "current": null,
           "currentCapacity": null,
           "fullCapacity": null,
-          "temperature": null
+          "temperature": null,
+          "cellVoltages": null
         },
         "battery2": {
           "chargeLevel": null,
@@ -218,7 +219,8 @@ expression: "summarize(fixture(\"v14_mini4pro.txt\"),\nSome(keychains(\"v14_mini
           "current": null,
           "currentCapacity": null,
           "fullCapacity": null,
-          "temperature": null
+          "temperature": null,
+          "cellVoltages": null
         },
         "home": {
           "latitude": 0.0,
@@ -449,7 +451,8 @@ expression: "summarize(fixture(\"v14_mini4pro.txt\"),\nSome(keychains(\"v14_mini
           "current": null,
           "currentCapacity": null,
           "fullCapacity": null,
-          "temperature": null
+          "temperature": null,
+          "cellVoltages": null
         },
         "battery2": {
           "chargeLevel": null,
@@ -457,7 +460,8 @@ expression: "summarize(fixture(\"v14_mini4pro.txt\"),\nSome(keychains(\"v14_mini
           "current": null,
           "currentCapacity": null,
           "fullCapacity": null,
-          "temperature": null
+          "temperature": null,
+          "cellVoltages": null
         },
         "home": {
           "latitude": 45.47186688213476,
@@ -688,7 +692,8 @@ expression: "summarize(fixture(\"v14_mini4pro.txt\"),\nSome(keychains(\"v14_mini
           "current": null,
           "currentCapacity": null,
           "fullCapacity": null,
-          "temperature": null
+          "temperature": null,
+          "cellVoltages": null
         },
         "battery2": {
           "chargeLevel": null,
@@ -696,7 +701,8 @@ expression: "summarize(fixture(\"v14_mini4pro.txt\"),\nSome(keychains(\"v14_mini
           "current": null,
           "currentCapacity": null,
           "fullCapacity": null,
-          "temperature": null
+          "temperature": null,
+          "cellVoltages": null
         },
         "home": {
           "latitude": 45.47186688213476,
