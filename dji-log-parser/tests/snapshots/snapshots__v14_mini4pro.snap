@@ -86,7 +86,8 @@ expression: "summarize(fixture(\"v14_mini4pro.txt\"),\nSome(keychains(\"v14_mini
       "index": 0,
       "frame": {
         "custom": {
-          "dateTime": "2024-09-01T12:55:49.479Z"
+          "dateTime": "2024-09-01T12:55:49.479Z",
+          "time": 0.0
         },
         "osd": {
           "flyTime": 0.0,
@@ -327,7 +328,8 @@ expression: "summarize(fixture(\"v14_mini4pro.txt\"),\nSome(keychains(\"v14_mini
       "index": 541,
       "frame": {
         "custom": {
-          "dateTime": "2024-09-01T12:56:43.640Z"
+          "dateTime": "2024-09-01T12:56:43.640Z",
+          "time": 54.1
         },
         "osd": {
           "flyTime": 54.1,
@@ -568,7 +570,8 @@ expression: "summarize(fixture(\"v14_mini4pro.txt\"),\nSome(keychains(\"v14_mini
       "index": 1081,
       "frame": {
         "custom": {
-          "dateTime": "2024-09-01T12:57:37.537Z"
+          "dateTime": "2024-09-01T12:57:37.537Z",
+          "time": 108.1
         },
         "osd": {
           "flyTime": 108.1,

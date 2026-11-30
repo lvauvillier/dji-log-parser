@@ -82,7 +82,8 @@ expression: "summarize(fixture(\"v8_mavicpro_2017.txt\"), None)"
       "index": 0,
       "frame": {
         "custom": {
-          "dateTime": "2017-08-29T18:21:48.323Z"
+          "dateTime": "2017-08-29T18:21:48.323Z",
+          "time": 0.0
         },
         "osd": {
           "flyTime": 0.1,
@@ -324,7 +325,8 @@ expression: "summarize(fixture(\"v8_mavicpro_2017.txt\"), None)"
       "index": 2257,
       "frame": {
         "custom": {
-          "dateTime": "2017-08-29T18:25:34.180Z"
+          "dateTime": "2017-08-29T18:25:34.180Z",
+          "time": 225.9
         },
         "osd": {
           "flyTime": 226.0,
@@ -566,7 +568,8 @@ expression: "summarize(fixture(\"v8_mavicpro_2017.txt\"), None)"
       "index": 4514,
       "frame": {
         "custom": {
-          "dateTime": "2017-08-29T18:29:19.987Z"
+          "dateTime": "2017-08-29T18:29:19.987Z",
+          "time": 451.7
         },
         "osd": {
           "flyTime": 451.8,

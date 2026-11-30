@@ -24,6 +24,7 @@ mod rc;
 mod recover;
 mod rtk;
 mod serial;
+mod time;
 mod vision;
 
 pub use app::FrameApp;
@@ -40,6 +41,7 @@ use rc::{normalized_stick, signal_percent};
 pub use recover::FrameRecover;
 pub use rtk::FrameRTK;
 pub use serial::FrameSerial;
+use time::FrameTimer;
 pub use vision::FrameVision;
 
 /// Represents a normalized frame of data from a DJI log.
@@ -203,6 +205,7 @@ pub struct Frames<I> {
     records: I,
     /// None once the last frame is returned
     builder: Option<FrameBuilder>,
+    timer: FrameTimer,
 }
 
 impl<I> Frames<I> {
@@ -210,7 +213,25 @@ impl<I> Frames<I> {
         Frames {
             records,
             builder: Some(FrameBuilder::new(&details)),
+            timer: FrameTimer::default(),
         }
+    }
+}
+
+impl<I> Frames<I>
+where
+    I: Iterator,
+    I::Item: Borrow<Record>,
+{
+    /// Builds the next frame from the records, without its time
+    fn build(&mut self) -> Option<Frame> {
+        let builder = self.builder.as_mut()?;
+        for record in self.records.by_ref() {
+            if let Some(frame) = builder.push(record.borrow()) {
+                return Some(frame);
+            }
+        }
+        self.builder.take()?.finish()
     }
 }
 
@@ -222,13 +243,9 @@ where
     type Item = Frame;
 
     fn next(&mut self) -> Option<Frame> {
-        let builder = self.builder.as_mut()?;
-        for record in self.records.by_ref() {
-            if let Some(frame) = builder.push(record.borrow()) {
-                return Some(frame);
-            }
-        }
-        self.builder.take()?.finish()
+        let mut frame = self.build()?;
+        self.timer.set_time(&mut frame);
+        Some(frame)
     }
 }
 
@@ -247,6 +264,8 @@ struct FrameBuilder {
     geoid_height: Option<f32>,
     /// Previous OSD record: position, flight time and horizontal speed
     previous_osd: Option<(f64, f64, f32, f32)>,
+    /// Flight time of the previous OSD record
+    previous_fly_time: Option<f32>,
     /// Distance traveled, in meters
     mileage: f64,
     /// Bearing between the last two different positions
@@ -277,6 +296,7 @@ impl FrameBuilder {
             home_altitude: None,
             geoid_height: None,
             previous_osd: None,
+            previous_fly_time: None,
             mileage: 0.0,
             direction_of_travel: None,
             serials: FrameSerial::default(),
@@ -291,7 +311,16 @@ impl FrameBuilder {
         let frame = &mut self.frame;
         match record {
             Record::OSD(osd) => {
-                if self.frame_index > 0 {
+                // An OSD record with the flight time of the previous one, in tenths of a second,
+                // updates its frame instead of starting a new one. The Mavic 4 Pro writes an extra
+                // record about 25 ms after every other one, some apps write each record twice
+                // (Mavic 2 Enterprise in version 8), or write the last one again when the next one
+                // is late. Logs without flight time (A2 flight controller) keep all their records.
+                let is_same_time =
+                    osd.fly_time > 0.0 && self.previous_fly_time == Some(osd.fly_time);
+                self.previous_fly_time = Some(osd.fly_time);
+
+                if self.frame_index > 0 && !is_same_time {
                     frame.finalize();
                     completed = Some(frame.clone());
                     frame.reset();

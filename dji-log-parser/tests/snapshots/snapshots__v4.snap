@@ -73,13 +73,14 @@ expression: "summarize(fixture(\"v4.txt\"), None)"
     "SmartBattery": 87,
     "Unknown": 6
   },
-  "frame_count": 872,
+  "frame_count": 857,
   "sample_frames": [
     {
       "index": 0,
       "frame": {
         "custom": {
-          "dateTime": "2015-12-29T19:05:48.486Z"
+          "dateTime": "2015-12-29T19:05:48.486Z",
+          "time": 0.0
         },
         "osd": {
           "flyTime": 0.0,
@@ -319,28 +320,29 @@ expression: "summarize(fixture(\"v4.txt\"), None)"
       }
     },
     {
-      "index": 436,
+      "index": 428,
       "frame": {
         "custom": {
-          "dateTime": "2015-12-29T19:06:34Z"
+          "dateTime": "2015-12-29T19:06:33.394Z",
+          "time": 44.9
         },
         "osd": {
-          "flyTime": 45.5,
-          "latitude": 53.735948475302386,
-          "longitude": -1.7666214563505636,
-          "height": 39.0,
+          "flyTime": 44.9,
+          "latitude": 53.735948988990316,
+          "longitude": -1.7666213453990218,
+          "height": 39.1,
           "heightMax": 39.3,
           "vpsHeight": 25.5,
-          "altitude": 57.8132,
-          "xSpeed": -0.1,
+          "altitude": 57.9132,
+          "xSpeed": 0.0,
           "xSpeedMax": 1.5,
           "ySpeed": 0.0,
           "ySpeedMax": 0.6,
-          "zSpeed": 0.0,
+          "zSpeed": -0.1,
           "zSpeedMax": 0.0,
-          "pitch": -0.3,
-          "roll": 11.5,
-          "yaw": 78.2,
+          "pitch": 0.5,
+          "roll": 13.5,
+          "yaw": 73.7,
           "flycState": "GPSAtti",
           "flycCommand": "AutoFly",
           "flightAction": "AppAutoTakeoff",
@@ -373,10 +375,10 @@ expression: "summarize(fixture(\"v4.txt\"), None)"
           "windSpeed": null,
           "windDirection": null,
           "positionSource": null,
-          "mileage": 18.125015,
-          "hSpeed": 0.1,
+          "mileage": 18.063025,
+          "hSpeed": 0.0,
           "hSpeedMax": 2.745906,
-          "directionOfTravel": 195.06511,
+          "directionOfTravel": null,
           "motorFailReason": null,
           "controlDevice": null
         },
@@ -384,7 +386,7 @@ expression: "summarize(fixture(\"v4.txt\"), None)"
           "mode": "YawFollow",
           "pitch": 0.0,
           "roll": 0.0,
-          "yaw": 74.4,
+          "yaw": 70.1,
           "isPitchAtLimit": false,
           "isRollAtLimit": false,
           "isYawAtLimit": false,
@@ -401,12 +403,12 @@ expression: "summarize(fixture(\"v4.txt\"), None)"
           "uplinkSignal": null,
           "aileron": 1024,
           "elevator": 1024,
-          "throttle": 1036,
+          "throttle": 1043,
           "rudder": 1110,
           "modeSwitch": null,
           "aileronNormalized": 0.0,
           "elevatorNormalized": 0.0,
-          "throttleNormalized": 0.018181818,
+          "throttleNormalized": 0.02878788,
           "rudderNormalized": 0.13030303,
           "failSafeAction": null
         },
@@ -481,7 +483,7 @@ expression: "summarize(fixture(\"v4.txt\"), None)"
           "maxAllowedHeight": 0.0,
           "currentFlightRecordIndex": 25,
           "aircraftHeadDirection": 1,
-          "distance": 10.246935,
+          "distance": 10.285016,
           "distanceMax": 10.326388
         },
         "recover": {
@@ -562,10 +564,11 @@ expression: "summarize(fixture(\"v4.txt\"), None)"
       }
     },
     {
-      "index": 871,
+      "index": 856,
       "frame": {
         "custom": {
-          "dateTime": "2015-12-29T19:07:21.326Z"
+          "dateTime": "2015-12-29T19:07:21.326Z",
+          "time": 92.8
         },
         "osd": {
           "flyTime": 92.8,

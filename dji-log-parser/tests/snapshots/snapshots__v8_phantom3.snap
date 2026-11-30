@@ -82,7 +82,8 @@ expression: "summarize(fixture(\"v8_phantom3.txt\"), None)"
       "index": 0,
       "frame": {
         "custom": {
-          "dateTime": "2018-02-07T22:03:01.026Z"
+          "dateTime": "2018-02-07T22:03:01.026Z",
+          "time": 0.0
         },
         "osd": {
           "flyTime": 416.9,
@@ -325,7 +326,8 @@ expression: "summarize(fixture(\"v8_phantom3.txt\"), None)"
       "index": 373,
       "frame": {
         "custom": {
-          "dateTime": "2018-02-07T22:03:38.348Z"
+          "dateTime": "2018-02-07T22:03:38.348Z",
+          "time": 37.3
         },
         "osd": {
           "flyTime": 454.2,
@@ -568,7 +570,8 @@ expression: "summarize(fixture(\"v8_phantom3.txt\"), None)"
       "index": 746,
       "frame": {
         "custom": {
-          "dateTime": "2018-02-07T22:04:15.397Z"
+          "dateTime": "2018-02-07T22:04:15.397Z",
+          "time": 74.6
         },
         "osd": {
           "flyTime": 491.5,

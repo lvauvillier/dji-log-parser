@@ -78,13 +78,14 @@ expression: "summarize(fixture(\"v9_inspire1.txt\"), None)"
     "SmartBattery": 26,
     "Unknown": 363
   },
-  "frame_count": 262,
+  "frame_count": 258,
   "sample_frames": [
     {
       "index": 0,
       "frame": {
         "custom": {
-          "dateTime": "2018-06-15T17:17:44.628Z"
+          "dateTime": "2018-06-15T17:17:44.628Z",
+          "time": 0.0
         },
         "osd": {
           "flyTime": 0.0,
@@ -326,26 +327,27 @@ expression: "summarize(fixture(\"v9_inspire1.txt\"), None)"
       }
     },
     {
-      "index": 131,
+      "index": 129,
       "frame": {
         "custom": {
-          "dateTime": "2018-06-15T17:18:05.097Z"
+          "dateTime": "2018-06-15T17:18:04.691Z",
+          "time": 20.0
         },
         "osd": {
-          "flyTime": 20.4,
+          "flyTime": 20.0,
           "latitude": 0.0,
           "longitude": 0.0,
-          "height": 0.1,
+          "height": 0.0,
           "heightMax": 0.2,
-          "vpsHeight": 12.8,
-          "altitude": 1747.7888,
+          "vpsHeight": 12.7,
+          "altitude": 1747.6888,
           "xSpeed": 0.0,
           "xSpeedMax": 0.0,
           "ySpeed": 0.0,
           "ySpeedMax": 0.0,
           "zSpeed": 0.0,
           "zSpeedMax": 0.0,
-          "pitch": 43.1,
+          "pitch": 43.0,
           "roll": 6.4,
           "yaw": 19.1,
           "flycState": "AssistedTakeoff",
@@ -571,10 +573,11 @@ expression: "summarize(fixture(\"v9_inspire1.txt\"), None)"
       }
     },
     {
-      "index": 261,
+      "index": 257,
       "frame": {
         "custom": {
-          "dateTime": "2018-06-15T17:18:24.513Z"
+          "dateTime": "2018-06-15T17:18:24.513Z",
+          "time": 39.8
         },
         "osd": {
           "flyTime": 39.8,

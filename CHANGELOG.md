@@ -1,75 +1,57 @@
 # Changelog
 
-## [0.7.0] - 2026-11-29
-
-This release adds a [Rerun](https://rerun.io) export to the CLI, to explore a flight in 3D, on a
-map and in plots: try the
-[demos](https://github.com/lvauvillier/dji-log-toolkit#try-it-in-your-browser) in your browser.
-A [step-by-step guide](https://github.com/lvauvillier/dji-log-toolkit/blob/master/docs/getting-started.md)
-goes from the log on the phone to the flight in the viewer.
+## [Unreleased]
 
 ### Changed
 
-- The repository is renamed `dji-log-toolkit`: it holds the library, the CLI and the JS bindings,
-  whose names don't change.
-- CLI: without `--output`, the JSON is written to stdout only when no other export is given (or
-  with `--raw`): `dji-log --csv frames.csv log.txt` no longer floods the terminal with the JSON.
-- The READMEs are split per project: the library, the CLI and the JS package each have their own,
-  and the crates.io page of `dji-log-parser` shows the one of the library.
+- Frames: an OSD record with the flight time of the previous one, in tenths of a second, updates its frame instead of starting a new one, so that each frame has its own flight time. The Mavic 4 Pro writes an extra OSD record about 25 ms after every other one, the Mavic 2 Enterprise logs of version 8 write each record twice, and some older logs write the last OSD record again when the next one is late: their frames had repeated flight times. Logs without flight time keep all their records.
 
 ### Added
 
-- Frames: `battery1.cellVoltages` and `battery2.cellVoltages`, the cell voltages of each battery
-  of the drones with two batteries, when the log has them: the cells of the second battery were
-  not read. In the CSV, the `BATTERY1.cellVoltageN` and `BATTERY2.cellVoltageN` columns.
-- CLI: `--rrd` writes a [Rerun](https://rerun.io) recording of the flight, and `--rerun` opens it
-  in a Rerun viewer, with a layout of the views in a tab per topic: the track on a map and in 3D
-  with the attitude of the aircraft, the direction of its camera and the obstacles detected
-  around it, the sticks, the states of the aircraft (flight mode, automatic actions, return to
-  home, video, RTK, wind…), the events of the app, plots of the frames with the height and
-  battery limits, each battery of the drones with two batteries, the RTK precision of enterprise
-  drones, and the photos of the log in the cameras that took them.
+- Frames: `custom.time`, the time of the frame in seconds since the first frame: its `osd.flyTime`, or its date on logs without flight time. It never goes back, and keeps the gaps of the missing records. In the CSV, the `CUSTOM.time` column.
+- CLI: the Rerun timeline uses this time.
+
+## [0.7.0] - 2026-11-29
+
+This release adds a [Rerun](https://rerun.io) export to the CLI, to explore a flight in 3D, on a map and in plots: try the [demos](https://github.com/lvauvillier/dji-log-toolkit#try-it-in-your-browser) in your browser. A [step-by-step guide](https://github.com/lvauvillier/dji-log-toolkit/blob/master/docs/getting-started.md) goes from the log on the phone to the flight in the viewer.
+
+### Changed
+
+- The repository is renamed `dji-log-toolkit`: it holds the library, the CLI and the JS bindings, whose names don't change.
+- CLI: without `--output`, the JSON is written to stdout only when no other export is given (or with `--raw`): `dji-log --csv frames.csv log.txt` no longer floods the terminal with the JSON.
+- The READMEs are split per project: the library, the CLI and the JS package each have their own, and the crates.io page of `dji-log-parser` shows the one of the library.
+
+### Added
+
+- Frames: `battery1.cellVoltages` and `battery2.cellVoltages`, the cell voltages of each battery of the drones with two batteries, when the log has them: the cells of the second battery were not read. In the CSV, the `BATTERY1.cellVoltageN` and `BATTERY2.cellVoltageN` columns.
+- CLI: `--rrd` writes a [Rerun](https://rerun.io) recording of the flight, and `--rerun` opens it in a Rerun viewer, with a layout of the views in a tab per topic: the track on a map and in 3D with the attitude of the aircraft, the direction of its camera and the obstacles detected around it, the sticks, the states of the aircraft (flight mode, automatic actions, return to home, video, RTK, wind…), the events of the app, plots of the frames with the height and battery limits, each battery of the drones with two batteries, the RTK precision of enterprise drones, and the photos of the log in the cameras that took them.
 
 ## [0.6.0] - 2026-11-28
 
-This release checks the parser on a corpus of about 200 real logs, from version 1 to 14, decodes
-many more records and adds them to the frames. It contains breaking changes in the records, the
-frames, the CSV export and the JS package.
+This release checks the parser on a corpus of about 200 real logs, from version 1 to 14, decodes many more records and adds them to the frames. It contains breaking changes in the records, the frames, the CSV export and the JS package.
 
 ### Breaking changes
 
 #### Records
 
-- `OSD`: `is_gpd_used` is renamed `is_gps_used` and `is_acceletor_over_range` is renamed
-  `is_accelerometer_over_range`; `battery`, which wasn't a battery value, is removed.
+- `OSD`: `is_gpd_used` is renamed `is_gps_used` and `is_acceletor_over_range` is renamed `is_accelerometer_over_range`; `battery`, which wasn't a battery value, is removed.
 - `SmartBattery`: `safe_fly_radius` and `volume_consume`, of unknown meaning, are removed.
-- `SmartBatteryDynamic`: `battery_state`, of unknown meaning, is removed: it could exceed the
-  integers of JavaScript (#46).
-- `SmartBatteryStatic`, `SmartBatteryDynamic` and `SmartBatterySingleVoltage` are serialized in
-  camelCase, like the other records.
-- `OFDM`: `signal_percent` is renamed `signal`: it is a raw value, not a percentage on OcuSync
-  links.
+- `SmartBatteryDynamic`: `battery_state`, of unknown meaning, is removed: it could exceed the integers of JavaScript (#46).
+- `SmartBatteryStatic`, `SmartBatteryDynamic` and `SmartBatterySingleVoltage` are serialized in camelCase, like the other records.
+- `OFDM`: `signal_percent` is renamed `signal`: it is a raw value, not a percentage on OcuSync links.
 - `AppJoystick`: the sticks are raw `u16` values instead of `f32`.
 - `AppGPS`: the latitude and the longitude were swapped.
-- `ComponentSerial`: the index of the component is read in `index`, and `component_type` no longer
-  mixes it; `Ssd` and `Gimbal` types are added.
-- `Firmware`: the record is a list of `versions`, each with its `sender_type`, `index` and four
-  numbers; `SenderType::None` is removed. Before version 8, the record has another content and is
-  read as unknown.
+- `ComponentSerial`: the index of the component is read in `index`, and `component_type` no longer mixes it; `Ssd` and `Gimbal` types are added.
+- `Firmware`: the record is a list of `versions`, each with its `sender_type`, `index` and four numbers; `SenderType::None` is removed. Before version 8, the record has another content and is read as unknown.
 - `GOBusiness`: the `level` of the messages are `u8`.
 
 #### Frames
 
-- `battery` is the total of all the batteries on aircraft with several batteries; each battery is
-  in `battery1` and `battery2`.
-- `camera.isPhoto` is set in one frame per photo, instead of the frames of every camera record
-  holding the photo flag (#48).
-- `rc.uplinkSignal` and `rc.downlinkSignal` are percentages on OcuSync links, where the raw value
-  goes up to 90 (#40).
-- `home.altitude`, and so `osd.altitude`, come from the GNSS on the aircraft with ground station
-  records (enterprise aircraft), instead of the barometer (#32).
-- `home.latitude` and `home.longitude` are no longer set to the out of range value written before
-  the GNSS fix.
+- `battery` is the total of all the batteries on aircraft with several batteries; each battery is in `battery1` and `battery2`.
+- `camera.isPhoto` is set in one frame per photo, instead of the frames of every camera record holding the photo flag (#48).
+- `rc.uplinkSignal` and `rc.downlinkSignal` are percentages on OcuSync links, where the raw value goes up to 90 (#40).
+- `home.altitude`, and so `osd.altitude`, come from the GNSS on the aircraft with ground station records (enterprise aircraft), instead of the barometer (#32).
+- `home.latitude` and `home.longitude` are no longer set to the out of range value written before the GNSS fix.
 
 #### Details
 
@@ -78,63 +60,43 @@ frames, the CSV export and the JS package.
 
 #### CSV export
 
-- The columns of the separate batteries, of the RTK, of the sticks and position of the app, of the
-  serial numbers and of the firmware versions are written only when the log has them.
-- `OSD.isGPDUsed` and `OSD.isAcceletorOverRange` are renamed `OSD.isGPSUsed` and
-  `OSD.isAccelerometerOverRange`.
+- The columns of the separate batteries, of the RTK, of the sticks and position of the app, of the serial numbers and of the firmware versions are written only when the log has them.
+- `OSD.isGPDUsed` and `OSD.isAcceletorOverRange` are renamed `OSD.isGPSUsed` and `OSD.isAccelerometerOverRange`.
 
 #### JS package
 
-- The package is built from the web target of wasm-pack, with the wasm inlined: its file is
-  `dji_log_parser_js.js` instead of `.mjs`, and it has no default export anymore.
-- Errors are `Error` objects instead of strings, and invalid keychains throw an error instead of
-  panicking.
+- The package is built from the web target of wasm-pack, with the wasm inlined: its file is `dji_log_parser_js.js` instead of `.mjs`, and it has no default export anymore.
+- Errors are `Error` objects instead of strings, and invalid keychains throw an error instead of panicking.
 - The types use `Symbol.dispose`: TypeScript needs the `esnext` library or `skipLibCheck`.
 
 ### Added
 
 #### Records
 
-- Decoded records: `VisionGroup` (obstacle detection and avoidance), `AppJoystick`,
-  `ADSBFlightData` (manned aircraft around the drone), `AircraftInfo` (serial numbers and total
-  flight time), `GroundStationPushData` (positions and geoid height of enterprise aircraft),
-  `FlightControllerCommonOSDField` (battery times), `RTKDifference` (with the QZSS satellites of
-  recent aircraft) and `GOBusiness` (messages of DJI Fly).
-- More fields: the wind, the position source, the battery thresholds, the motor fail reason and
-  the control device of the OSD; the mode switch, record button and right dial of the RC; the low
-  and critical warnings of the SmartBattery status; the remaining energy, production date,
-  manufacturer and model of the battery records; the flight counter of the home records; the gimbal
-  type of the recover records.
-- Product and drone types of recent aircraft, such as the Mini 3, Mini 5 Pro, Neo, Flip, Air 3S,
-  Mavic 4 Pro, Neo 2, Lito X1 and Matrice 400, with their number of battery cells.
+- Decoded records: `VisionGroup` (obstacle detection and avoidance), `AppJoystick`, `ADSBFlightData` (manned aircraft around the drone), `AircraftInfo` (serial numbers and total flight time), `GroundStationPushData` (positions and geoid height of enterprise aircraft), `FlightControllerCommonOSDField` (battery times), `RTKDifference` (with the QZSS satellites of recent aircraft) and `GOBusiness` (messages of DJI Fly).
+- More fields: the wind, the position source, the battery thresholds, the motor fail reason and the control device of the OSD; the mode switch, record button and right dial of the RC; the low and critical warnings of the SmartBattery status; the remaining energy, production date, manufacturer and model of the battery records; the flight counter of the home records; the gimbal type of the recover records.
+- Product and drone types of recent aircraft, such as the Mini 3, Mini 5 Pro, Neo, Flip, Air 3S, Mavic 4 Pro, Neo 2, Lito X1 and Matrice 400, with their number of battery cells.
 
 #### Frames
 
 - `vision`: the obstacle avoidance flags and the closest obstacle in each direction.
 - `rtk`: the RTK solution, its precision, its satellites and its altitude.
-- `serial`: the full serial numbers of the aircraft, the remote controller, the batteries, the
-  cameras, the gimbals and the SSD (#41).
+- `serial`: the full serial numbers of the aircraft, the remote controller, the batteries, the cameras, the gimbals and the SSD (#41).
 - `firmware`: the firmware versions of the components.
-- `osd`: `mileage`, `hSpeed`, `hSpeedMax`, `directionOfTravel`, the wind, the position source, the
-  motor fail reason and the control device.
-- `battery`: the flight time left, the return home and landing needs, the warning thresholds and
-  actions, the status and the return home status; the current and temperature of the
-  CenterBattery records.
+- `osd`: `mileage`, `hSpeed`, `hSpeedMax`, `directionOfTravel`, the wind, the position source, the motor fail reason and the control device.
+- `battery`: the flight time left, the return home and landing needs, the warning thresholds and actions, the status and the return home status; the current and temperature of the CenterBattery records.
 - `home`: `distance`, `distanceMax` and `aircraftHeadDirection`.
 - `rc`: the mode switch, the normalized sticks from -1 to 1 and the failsafe action.
-- `app`: the sticks of the aircraft flown from the app, raw and normalized, the position of the
-  mobile device, and the messages of DJI Fly in the tips and warnings.
+- `app`: the sticks of the aircraft flown from the app, raw and normalized, the position of the mobile device, and the messages of DJI Fly in the tips and warnings.
 - `FrameDetails`: `startTime` and `productType`.
 
 #### API
 
-- `DJILog::records_iter` and `DJILog::frames_iter` read the records and the frames one by one,
-  without keeping them in memory.
+- `DJILog::records_iter` and `DJILog::frames_iter` read the records and the frames one by one, without keeping them in memory.
 
 #### CLI
 
-- `--keychains` reads the keychains from a file, and `--save-keychains` writes the fetched ones,
-  to read a log again offline.
+- `--keychains` reads the keychains from a file, and `--save-keychains` writes the fetched ones, to read a log again offline.
 - The Api Key can be given in the `DJI_API_KEY` environment variable.
 - When the DJI API rejects the department of the log, the departments of the DJI apps are tried.
 - Errors are reported with a message and an exit code instead of a panic.
@@ -142,36 +104,27 @@ frames, the CSV export and the JS package.
 ### Fixed
 
 - Records longer than 255 bytes, up to version 12, whose length overflows its byte.
-- Records of types 57, 60, 61, 253 and 254 decrypted with the wrong key, which broke the records
-  that follow them, and records whose decrypted data didn't match their structure.
+- Records of types 57, 60, 61, 253 and 254 decrypted with the wrong key, which broke the records that follow them, and records whose decrypted data didn't match their structure.
 - Encrypted records shorter than an AES block no longer panic (#43).
 - Corrupted logs and keychains return errors instead of panicking.
-- The last frame was dropped, and the data of a record cut off at the end of a truncated log was
-  lost.
-- Records lost after invalid data and after images cut at their thumbnail, and image markers not
-  followed by an image.
-- `SmartBatteryStatic` fields shifted by one byte from version 14 (#49), and SmartBatteryGroup
-  records of 2017 logs.
-- Records of versions 1 to 3 shorter than their structure, and app messages of version 7 and
-  later.
-- Fixed size strings are read up to their first nul byte, and the serial numbers of the recover
-  records with the length of the record.
+- The last frame was dropped, and the data of a record cut off at the end of a truncated log was lost.
+- Records lost after invalid data and after images cut at their thumbnail, and image markers not followed by an image.
+- `SmartBatteryStatic` fields shifted by one byte from version 14 (#49), and SmartBatteryGroup records of 2017 logs.
+- Records of versions 1 to 3 shorter than their structure, and app messages of version 7 and later.
+- Fixed size strings are read up to their first nul byte, and the serial numbers of the recover records with the length of the record.
 - The flight mode switch of the Mavic Pro, and the battery serial numbers of the Inspire 1 (#28).
 - The current and the temperature of the batteries of the logs with CenterBattery records were 0.
 
 ### Changed
 
-- The records are dispatched on their type instead of trying each structure, which makes the
-  parsing faster.
+- The records are dispatched on their type instead of trying each structure, which makes the parsing faster.
 - The dependencies are updated, including binrw 0.15 and ureq 3.
 
 ## [0.5.7] - 2025-04-26
 
 ### Added
 
-- The CLI can set the department and the version of the keychain request
-  (`--api-custom-department`, `--api-custom-version`) (#24), and the library can build a keychain
-  request with custom parameters.
+- The CLI can set the department and the version of the keychain request (`--api-custom-department`, `--api-custom-version`) (#24), and the library can build a keychain request with custom parameters.
 - Missing `Department` values.
 
 ## [0.5.6] - 2025-03-20
@@ -220,8 +173,7 @@ frames, the CSV export and the JS package.
 
 ## [0.5.0] - 2024-07-15
 
-This version contains breaking changes. It adds normalized frames for an easy analysis, and
-NodeJS bindings, available on npm: https://www.npmjs.com/package/dji-log-parser-js
+This version contains breaking changes. It adds normalized frames for an easy analysis, and NodeJS bindings, available on npm: https://www.npmjs.com/package/dji-log-parser-js
 
 ### Added
 
@@ -310,6 +262,4 @@ NodeJS bindings, available on npm: https://www.npmjs.com/package/dji-log-parser-
 
 ## [0.1.0] - 2024-01-25
 
-First release: a library and a CLI to parse DJI txt logs of all versions, with the XOR and AES
-decoding, the keychain request to the DJI API, the records of the log, the JSON export and the
-extraction of the images.
+First release: a library and a CLI to parse DJI txt logs of all versions, with the XOR and AES decoding, the keychain request to the DJI API, the records of the log, the JSON export and the extraction of the images.

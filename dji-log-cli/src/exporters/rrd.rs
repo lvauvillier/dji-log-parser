@@ -238,13 +238,9 @@ fn details_markdown(parser: &DJILog, records: &[Record], frames: &[Frame]) -> St
 /// The time recorded in video: from the frames when they have the recordings, else from the
 /// details in the logs before version 13, whose video time has another meaning since
 fn video_time(parser: &DJILog, frames: &[Frame]) -> String {
-    let has_flight_time = frames.iter().any(|frame| frame.osd.fly_time > 0.0);
     let recorded: f64 = (1..frames.len())
         .filter(|row| frames[row - 1].camera.is_video)
-        .map(|row| {
-            flight_time(frames, row, has_flight_time)
-                - flight_time(frames, row - 1, has_flight_time)
-        })
+        .map(|row| flight_time(frames, row) - flight_time(frames, row - 1))
         .sum();
     match (recorded > 0.0, parser.version < 13) {
         (true, _) => format!("{recorded:.0} s"),
@@ -730,10 +726,9 @@ fn log_videos(rec: &RecordingStream, frames: &[Frame]) -> ExportResult {
             .with_colors([color(palette::MAP_CAMERA)]),
     )?;
 
-    let has_flight_time = frames.iter().any(|frame| frame.osd.fly_time > 0.0);
     let labels = segments.iter().enumerate().flat_map(|(index, segment)| {
-        let [start, end] = [segment[0], segment[segment.len() - 1]]
-            .map(|row| flight_time(frames, row, has_flight_time));
+        let [start, end] =
+            [segment[0], segment[segment.len() - 1]].map(|row| flight_time(frames, row));
         let seconds = (end - start).round() as u64;
         [
             format!("REC {} · {}m {:02}s", index + 1, seconds / 60, seconds % 60),
@@ -1557,8 +1552,7 @@ fn steady_wind(
     rows: Vec<usize>,
     states: Vec<Option<StateValue>>,
 ) -> (Vec<usize>, Vec<Option<StateValue>>) {
-    let has_flight_time = frames.iter().any(|frame| frame.osd.fly_time > 0.0);
-    let time = |row: usize| flight_time(frames, row, has_flight_time);
+    let time = |row: usize| flight_time(frames, row);
     let estimates: Vec<(usize, StateValue)> = rows
         .into_iter()
         .zip(states)
@@ -1973,12 +1967,10 @@ fn changes<T: PartialEq>(
 
 /// The flight time and time of the given frames
 fn time_columns(frames: &[Frame], rows: &[usize]) -> [TimeColumn; 2] {
-    let has_flight_time = frames.iter().any(|frame| frame.osd.fly_time > 0.0);
     [
         TimeColumn::new_duration_secs(
             FLIGHT_TIME,
-            rows.iter()
-                .map(|row| flight_time(frames, *row, has_flight_time)),
+            rows.iter().map(|row| flight_time(frames, *row)),
         ),
         TimeColumn::new_timestamp_nanos_since_epoch(
             TIME,
@@ -1990,22 +1982,9 @@ fn time_columns(frames: &[Frame], rows: &[usize]) -> [TimeColumn; 2] {
     ]
 }
 
-/// The flight time of a frame in seconds since the first frame, rounded to the millisecond: as a
-/// f32, 0.1 s would be 0.100000001 s. The flight time of some enterprise aircraft counts from
-/// their start, not from the start of the log. Logs of aircraft without flight time (some
-/// aircraft with an A2 flight controller or a Lightbridge 2) use the time of the frames instead.
-fn flight_time(frames: &[Frame], row: usize, has_flight_time: bool) -> f64 {
-    let Some(first) = frames.first() else {
-        return 0.0;
-    };
-    let seconds = match has_flight_time {
-        false => {
-            let elapsed = frames[row].custom.date_time - first.custom.date_time;
-            elapsed.num_milliseconds() as f64 / 1000.0
-        }
-        true => f64::from(frames[row].osd.fly_time) - f64::from(first.osd.fly_time),
-    };
-    (seconds * 1000.0).round() / 1000.0
+/// The time of a frame in seconds since the first frame
+fn flight_time(frames: &[Frame], row: usize) -> f64 {
+    frames[row].custom.time
 }
 
 /// A photo of the log: one of the "moments" of the app, up to 4, with the frame where it was

@@ -228,6 +228,7 @@ fn serialize_fields(row: &FrameWithDetails) -> Vec<String> {
 fn get_headers(frame: &Frame) -> Vec<String> {
     let mut headers = vec![
         "CUSTOM.dateTime".to_string(),    // Custom date and time of the frame
+        "CUSTOM.time".to_string(),        // Time in seconds since the first frame
         "OSD.flyTime".to_string(),        // Flight time in seconds
         "OSD.latitude".to_string(),       // Latitude in degrees
         "OSD.longitude".to_string(),      // Longitude in degrees

@@ -73,13 +73,14 @@ expression: "summarize(fixture(\"v8_mavic2enterprise.txt\"), None)"
     "Unknown": 20,
     "VisionGroup": 134
   },
-  "frame_count": 262,
+  "frame_count": 131,
   "sample_frames": [
     {
       "index": 0,
       "frame": {
         "custom": {
-          "dateTime": "1970-01-01T00:00:00Z"
+          "dateTime": "1970-01-01T00:00:00Z",
+          "time": 0.0
         },
         "osd": {
           "flyTime": 0.0,
@@ -319,15 +320,16 @@ expression: "summarize(fixture(\"v8_mavic2enterprise.txt\"), None)"
       }
     },
     {
-      "index": 131,
+      "index": 65,
       "frame": {
         "custom": {
-          "dateTime": "2018-11-20T22:33:14.578Z"
+          "dateTime": "2018-11-20T22:33:14.478Z",
+          "time": 6.4
         },
         "osd": {
-          "flyTime": 6.5,
-          "latitude": 39.89195898817053,
-          "longitude": -105.26223219259278,
+          "flyTime": 6.4,
+          "latitude": 39.891959005564445,
+          "longitude": -105.26223219739693,
           "height": 0.0,
           "heightMax": 0.0,
           "vpsHeight": 0.1,
@@ -373,7 +375,7 @@ expression: "summarize(fixture(\"v8_mavic2enterprise.txt\"), None)"
           "windSpeed": null,
           "windDirection": null,
           "positionSource": null,
-          "mileage": 0.16589496,
+          "mileage": 0.16391788,
           "hSpeed": 0.0,
           "hSpeedMax": 0.0,
           "directionOfTravel": null,
@@ -413,8 +415,8 @@ expression: "summarize(fixture(\"v8_mavic2enterprise.txt\"), None)"
         "battery": {
           "chargeLevel": 98,
           "voltage": 17.207,
-          "current": 1.854,
-          "currentCapacity": 3589,
+          "current": 1.858,
+          "currentCapacity": 3590,
           "fullCapacity": 3691,
           "cellNum": 4,
           "isCellVoltageEstimated": false,
@@ -422,7 +424,7 @@ expression: "summarize(fixture(\"v8_mavic2enterprise.txt\"), None)"
             4.302,
             4.303,
             4.3,
-            4.302
+            4.303
           ],
           "cellVoltageDeviation": 0.003,
           "maxCellVoltageDeviation": 0.041,
@@ -481,7 +483,7 @@ expression: "summarize(fixture(\"v8_mavic2enterprise.txt\"), None)"
           "maxAllowedHeight": 120.0,
           "currentFlightRecordIndex": 4,
           "aircraftHeadDirection": 1,
-          "distance": 0.298896,
+          "distance": 0.30047178,
           "distanceMax": 0.33543164
         },
         "recover": {
@@ -562,10 +564,11 @@ expression: "summarize(fixture(\"v8_mavic2enterprise.txt\"), None)"
       }
     },
     {
-      "index": 261,
+      "index": 130,
       "frame": {
         "custom": {
-          "dateTime": "2018-11-20T22:33:20.945Z"
+          "dateTime": "2018-11-20T22:33:20.945Z",
+          "time": 12.9
         },
         "osd": {
           "flyTime": 12.9,
@@ -737,7 +740,7 @@ expression: "summarize(fixture(\"v8_mavic2enterprise.txt\"), None)"
           "batterySn": ""
         },
         "app": {
-          "tip": "",
+          "tip": "Flight mode changed to GPSAtti.",
           "warn": "",
           "aileron": null,
           "elevator": null,

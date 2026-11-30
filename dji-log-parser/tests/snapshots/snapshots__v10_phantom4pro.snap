@@ -75,13 +75,14 @@ expression: "summarize(fixture(\"v10_phantom4pro.txt\"), None)"
     "Unknown": 979,
     "VisionGroup": 195
   },
-  "frame_count": 221,
+  "frame_count": 172,
   "sample_frames": [
     {
       "index": 0,
       "frame": {
         "custom": {
-          "dateTime": "2017-06-29T17:15:17.833Z"
+          "dateTime": "2017-06-29T17:15:18.037Z",
+          "time": 0.0
         },
         "osd": {
           "flyTime": 7.4,
@@ -141,9 +142,9 @@ expression: "summarize(fixture(\"v10_phantom4pro.txt\"), None)"
         },
         "gimbal": {
           "mode": "FPV",
-          "pitch": 56.6,
+          "pitch": 56.4,
           "roll": -23.3,
-          "yaw": 17.2,
+          "yaw": 17.1,
           "isPitchAtLimit": false,
           "isRollAtLimit": false,
           "isYawAtLimit": true,
@@ -321,15 +322,16 @@ expression: "summarize(fixture(\"v10_phantom4pro.txt\"), None)"
       }
     },
     {
-      "index": 110,
+      "index": 86,
       "frame": {
         "custom": {
-          "dateTime": "2017-06-29T17:15:59.216Z"
+          "dateTime": "2017-06-29T17:15:58.490Z",
+          "time": 40.7
         },
         "osd": {
-          "flyTime": 48.9,
-          "latitude": 39.96117319844193,
-          "longitude": -106.21649403138134,
+          "flyTime": 48.1,
+          "latitude": 39.96117307781697,
+          "longitude": -106.21649389884075,
           "height": 2.8,
           "heightMax": 2.9,
           "vpsHeight": 2.3,
@@ -338,11 +340,11 @@ expression: "summarize(fixture(\"v10_phantom4pro.txt\"), None)"
           "xSpeedMax": 0.1,
           "ySpeed": 0.0,
           "ySpeedMax": 0.1,
-          "zSpeed": 0.0,
+          "zSpeed": 0.1,
           "zSpeedMax": 0.1,
-          "pitch": 0.2,
-          "roll": 7.4,
-          "yaw": -100.4,
+          "pitch": 0.9,
+          "roll": 5.8,
+          "yaw": -100.5,
           "flycState": "GPSAtti",
           "flycCommand": null,
           "flightAction": "None",
@@ -375,7 +377,7 @@ expression: "summarize(fixture(\"v10_phantom4pro.txt\"), None)"
           "windSpeed": null,
           "windDirection": null,
           "positionSource": null,
-          "mileage": 1.8735476,
+          "mileage": 1.8322718,
           "hSpeed": 0.0,
           "hSpeedMax": 0.14142136,
           "directionOfTravel": null,
@@ -384,9 +386,9 @@ expression: "summarize(fixture(\"v10_phantom4pro.txt\"), None)"
         },
         "gimbal": {
           "mode": "FPV",
-          "pitch": 14.0,
-          "roll": -5.6,
-          "yaw": 4.6,
+          "pitch": 15.2,
+          "roll": -7.3,
+          "yaw": 4.8,
           "isPitchAtLimit": false,
           "isRollAtLimit": false,
           "isYawAtLimit": true,
@@ -414,7 +416,7 @@ expression: "summarize(fixture(\"v10_phantom4pro.txt\"), None)"
         },
         "battery": {
           "chargeLevel": 97,
-          "voltage": 16.681,
+          "voltage": 16.686,
           "current": 12.842,
           "currentCapacity": 5854,
           "fullCapacity": 6036,
@@ -431,7 +433,7 @@ expression: "summarize(fixture(\"v10_phantom4pro.txt\"), None)"
           "temperature": 39.950012,
           "minTemperature": 38.950012,
           "maxTemperature": 39.950012,
-          "usefulTime": 1541,
+          "usefulTime": 1555,
           "goHomeTime": 0,
           "landTime": 1,
           "goHomeBattery": 15,
@@ -483,7 +485,7 @@ expression: "summarize(fixture(\"v10_phantom4pro.txt\"), None)"
           "maxAllowedHeight": 30.0,
           "currentFlightRecordIndex": 4,
           "aircraftHeadDirection": 1,
-          "distance": 1.6811122,
+          "distance": 1.6958139,
           "distanceMax": 1.8396374
         },
         "recover": {
@@ -525,8 +527,8 @@ expression: "summarize(fixture(\"v10_phantom4pro.txt\"), None)"
           "isAtAirportAltitudeLimit": false,
           "isAscentLimitedByObstacle": false,
           "isAtGroundLimit": false,
-          "frontDistance": 31.16,
-          "backDistance": 10.64,
+          "frontDistance": 31.21,
+          "backDistance": 10.63,
           "rightDistance": null,
           "leftDistance": null,
           "topDistance": null,
@@ -564,10 +566,11 @@ expression: "summarize(fixture(\"v10_phantom4pro.txt\"), None)"
       }
     },
     {
-      "index": 220,
+      "index": 171,
       "frame": {
         "custom": {
-          "dateTime": "2017-06-29T17:16:33.564Z"
+          "dateTime": "2017-06-29T17:16:33.564Z",
+          "time": 75.8
         },
         "osd": {
           "flyTime": 83.2,

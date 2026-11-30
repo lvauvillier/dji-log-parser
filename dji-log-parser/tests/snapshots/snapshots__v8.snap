@@ -82,7 +82,8 @@ expression: "summarize(fixture(\"v8.txt\"), None)"
       "index": 0,
       "frame": {
         "custom": {
-          "dateTime": "2016-12-03T14:59:52.684Z"
+          "dateTime": "2016-12-03T14:59:52.684Z",
+          "time": 0.0
         },
         "osd": {
           "flyTime": 0.0,
@@ -325,7 +326,8 @@ expression: "summarize(fixture(\"v8.txt\"), None)"
       "index": 4492,
       "frame": {
         "custom": {
-          "dateTime": "2016-12-03T15:07:59.314Z"
+          "dateTime": "2016-12-03T15:07:59.314Z",
+          "time": 486.7
         },
         "osd": {
           "flyTime": 486.7,
@@ -568,7 +570,8 @@ expression: "summarize(fixture(\"v8.txt\"), None)"
       "index": 8983,
       "frame": {
         "custom": {
-          "dateTime": "2016-12-03T15:15:46.939Z"
+          "dateTime": "2016-12-03T15:15:46.939Z",
+          "time": 954.3
         },
         "osd": {
           "flyTime": 954.3,

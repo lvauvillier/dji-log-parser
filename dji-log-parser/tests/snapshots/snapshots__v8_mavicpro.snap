@@ -76,13 +76,14 @@ expression: "summarize(fixture(\"v8_mavicpro.txt\"), None)"
     "Unknown": 166,
     "VisionGroup": 2531
   },
-  "frame_count": 4982,
+  "frame_count": 4981,
   "sample_frames": [
     {
       "index": 0,
       "frame": {
         "custom": {
-          "dateTime": "2018-06-19T23:00:38.817Z"
+          "dateTime": "2018-06-19T23:00:38.817Z",
+          "time": 0.0
         },
         "osd": {
           "flyTime": 0.0,
@@ -321,28 +322,29 @@ expression: "summarize(fixture(\"v8_mavicpro.txt\"), None)"
       }
     },
     {
-      "index": 2491,
+      "index": 2490,
       "frame": {
         "custom": {
-          "dateTime": "2018-06-19T23:04:47.760Z"
+          "dateTime": "2018-06-19T23:04:47.660Z",
+          "time": 249.0
         },
         "osd": {
-          "flyTime": 249.1,
-          "latitude": 39.961308071553866,
-          "longitude": -106.21786913200721,
+          "flyTime": 249.0,
+          "latitude": 39.96130244802215,
+          "longitude": -106.21788214261099,
           "height": 25.7,
           "heightMax": 26.3,
           "vpsHeight": 0.0,
           "altitude": 2570.66,
-          "xSpeed": 6.2,
+          "xSpeed": 6.5,
           "xSpeedMax": 13.3,
-          "ySpeed": 11.4,
-          "ySpeedMax": 11.4,
+          "ySpeed": 11.2,
+          "ySpeedMax": 11.2,
           "zSpeed": 0.0,
           "zSpeedMax": 0.4,
-          "pitch": -16.0,
-          "roll": 9.7,
-          "yaw": 82.3,
+          "pitch": -16.1,
+          "roll": 10.1,
+          "yaw": 82.2,
           "flycState": "GPSAtti",
           "flycCommand": "AutoFly",
           "flightAction": "None",
@@ -375,16 +377,16 @@ expression: "summarize(fixture(\"v8_mavicpro.txt\"), None)"
           "windSpeed": null,
           "windDirection": null,
           "positionSource": null,
-          "mileage": 365.80453,
-          "hSpeed": 12.976902,
+          "mileage": 364.53152,
+          "hSpeed": 12.949517,
           "hSpeedMax": 13.535878,
-          "directionOfTravel": 60.5808,
+          "directionOfTravel": 59.120964,
           "motorFailReason": null,
           "controlDevice": "RC"
         },
         "gimbal": {
           "mode": "YawFollow",
-          "pitch": -90.0,
+          "pitch": -89.9,
           "roll": 0.0,
           "yaw": 84.0,
           "isPitchAtLimit": false,
@@ -401,12 +403,12 @@ expression: "summarize(fixture(\"v8_mavicpro.txt\"), None)"
         "rc": {
           "downlinkSignal": null,
           "uplinkSignal": null,
-          "aileron": 1053,
+          "aileron": 1048,
           "elevator": 1684,
           "throttle": 1024,
           "rudder": 1024,
           "modeSwitch": null,
-          "aileronNormalized": 0.043939393,
+          "aileronNormalized": 0.036363635,
           "elevatorNormalized": 1.0,
           "throttleNormalized": 0.0,
           "rudderNormalized": 0.0,
@@ -414,7 +416,7 @@ expression: "summarize(fixture(\"v8_mavicpro.txt\"), None)"
         },
         "battery": {
           "chargeLevel": 52,
-          "voltage": 11.158,
+          "voltage": 11.106,
           "current": 9.234,
           "currentCapacity": 1925,
           "fullCapacity": 3774,
@@ -430,8 +432,8 @@ expression: "summarize(fixture(\"v8_mavicpro.txt\"), None)"
           "temperature": 39.9,
           "minTemperature": 35.6,
           "maxTemperature": 39.9,
-          "usefulTime": 575,
-          "goHomeTime": 49,
+          "usefulTime": 557,
+          "goHomeTime": 51,
           "landTime": 10,
           "goHomeBattery": 19,
           "landBattery": 10,
@@ -482,7 +484,7 @@ expression: "summarize(fixture(\"v8_mavicpro.txt\"), None)"
           "maxAllowedHeight": 120.0,
           "currentFlightRecordIndex": 61,
           "aircraftHeadDirection": 1,
-          "distance": 119.74205,
+          "distance": 120.780525,
           "distanceMax": 145.02382
         },
         "recover": {
@@ -563,10 +565,11 @@ expression: "summarize(fixture(\"v8_mavicpro.txt\"), None)"
       }
     },
     {
-      "index": 4981,
+      "index": 4980,
       "frame": {
         "custom": {
-          "dateTime": "2018-06-19T23:08:56.618Z"
+          "dateTime": "2018-06-19T23:08:56.618Z",
+          "time": 498.0
         },
         "osd": {
           "flyTime": 498.0,

@@ -77,13 +77,14 @@ expression: "summarize(fixture(\"v11_spark.txt\"), None)"
     "Unknown": 5,
     "VisionGroup": 2305
   },
-  "frame_count": 3043,
+  "frame_count": 3042,
   "sample_frames": [
     {
       "index": 0,
       "frame": {
         "custom": {
-          "dateTime": "2019-02-11T22:09:49.160Z"
+          "dateTime": "2019-02-11T22:09:49.160Z",
+          "time": 0.0
         },
         "osd": {
           "flyTime": 0.0,
@@ -325,7 +326,8 @@ expression: "summarize(fixture(\"v11_spark.txt\"), None)"
       "index": 1521,
       "frame": {
         "custom": {
-          "dateTime": "2019-02-11T22:12:21.459Z"
+          "dateTime": "2019-02-11T22:12:21.459Z",
+          "time": 152.1
         },
         "osd": {
           "flyTime": 152.1,
@@ -564,10 +566,11 @@ expression: "summarize(fixture(\"v11_spark.txt\"), None)"
       }
     },
     {
-      "index": 3042,
+      "index": 3041,
       "frame": {
         "custom": {
-          "dateTime": "2019-02-11T22:14:53.453Z"
+          "dateTime": "2019-02-11T22:14:53.453Z",
+          "time": 304.1
         },
         "osd": {
           "flyTime": 304.1,
