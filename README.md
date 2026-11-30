@@ -4,8 +4,31 @@
 [![docs.rs](https://docs.rs/dji-log-parser/badge.svg)](https://docs.rs/dji-log-parser)
 [![npm](https://img.shields.io/npm/v/dji-log-parser-js.svg)](https://www.npmjs.com/package/dji-log-parser-js)
 
-A toolkit to read, export and explore DJI flight logs (`DJIFlightRecord_*.txt`): all log versions,
-from the Phantom 3 and Inspire 1 to the latest drones, including encrypted logs.
+dji-log-toolkit is a set of tools to read DJI flight logs and replay the flights, for data
+analysis, forensics, incident investigation or flight review. It supports every log version, from
+the Phantom 3 and Inspire 1 to the latest drones, encrypted logs included.
+
+It consists of a command line tool for everyone, and two parsers, in Rust and JavaScript, for
+developers.
+
+**Command line tool**
+
+| Tool | Role | Get it |
+|---|---|---|
+| **[dji‑log](dji-log-cli/README.md)** | Exports a log to JSON, CSV, KML, GeoJSON, images, or a Rerun recording to replay the flight | [Binaries](https://github.com/lvauvillier/dji-log-toolkit/releases)<br>Windows, macOS, Linux |
+
+**Parsers**
+
+| Library | Role | Get it |
+|---|---|---|
+| **[dji‑log‑parser](dji-log-parser/README.md)** | Decodes the logs into normalized frames: position, attitude, speeds, batteries, RC, camera, gimbal, obstacle avoidance, RTK… | [crates.io](https://crates.io/crates/dji-log-parser)<br>Rust |
+| **[dji‑log‑parser‑js](dji-log-parser-js/README.pkg.md)** | The Rust parser for Node and browsers, in WebAssembly, with TypeScript types | [npm](https://www.npmjs.com/package/dji-log-parser-js)<br>JavaScript |
+
+## Example: data analysis in the Rerun viewer
+
+The CLI writes a recording of the flight for [Rerun](https://rerun.io), an open-source viewer for
+3D and time-series data: the flight in 3D, the map, the batteries, the sticks, the photos and the
+events of the app, all following one timeline.
 
 [![A flight in the Rerun viewer](docs/images/rerun-flight.jpg)](https://app.rerun.io/version/0.43.2/?url=https%3A%2F%2Fraw.githubusercontent.com%2Flvauvillier%2Fdji-log-toolkit%2Fdemos%2Fphantom4pro.rrd)
 
@@ -14,11 +37,11 @@ from the Phantom 3 and Inspire 1 to the latest drones, including encrypted logs.
 Real flights exported with `dji-log --rrd`, ready to explore in the [Rerun](https://rerun.io) web
 viewer: no install, one click.
 
-| Flight | What to look at | |
+| Demo | Flight | What to look at |
 |---|---|---|
-| **Phantom 4 Pro**<br>16 min, 2.7 km | The flight in 3D and on the map, obstacle avoidance, photos | [![Try it](https://img.shields.io/badge/%E2%96%B6%20Try%20it-2ea44f?style=for-the-badge)](https://app.rerun.io/version/0.43.2/?url=https%3A%2F%2Fraw.githubusercontent.com%2Flvauvillier%2Fdji-log-toolkit%2Fdemos%2Fphantom4pro.rrd) |
-| **Inspire 2**<br>16 min, 4 km | Two batteries side by side, photos in the cameras that took them | [![Try it](https://img.shields.io/badge/%E2%96%B6%20Try%20it-2ea44f?style=for-the-badge)](https://app.rerun.io/version/0.43.2/?url=https%3A%2F%2Fraw.githubusercontent.com%2Flvauvillier%2Fdji-log-toolkit%2Fdemos%2Finspire2.rrd) |
-| **Spark**<br>13 min | ActiveTrack and the virtual sticks of the app, tips and warnings, return to home on low battery | [![Try it](https://img.shields.io/badge/%E2%96%B6%20Try%20it-2ea44f?style=for-the-badge)](https://app.rerun.io/version/0.43.2/?url=https%3A%2F%2Fraw.githubusercontent.com%2Flvauvillier%2Fdji-log-toolkit%2Fdemos%2Fspark.rrd) |
+| **[▶&nbsp;Try&nbsp;it](https://app.rerun.io/version/0.43.2/?url=https%3A%2F%2Fraw.githubusercontent.com%2Flvauvillier%2Fdji-log-toolkit%2Fdemos%2Fphantom4pro.rrd)** | **Phantom 4 Pro**<br>16 min, 2.7 km | the flight in 3D and on the map, obstacle avoidance, photos |
+| **[▶&nbsp;Try&nbsp;it](https://app.rerun.io/version/0.43.2/?url=https%3A%2F%2Fraw.githubusercontent.com%2Flvauvillier%2Fdji-log-toolkit%2Fdemos%2Finspire2.rrd)** | **Inspire 2**<br>16 min, 4 km | two batteries side by side, photos in the cameras that took them |
+| **[▶&nbsp;Try&nbsp;it](https://app.rerun.io/version/0.43.2/?url=https%3A%2F%2Fraw.githubusercontent.com%2Flvauvillier%2Fdji-log-toolkit%2Fdemos%2Fspark.rrd)** | **Spark**<br>13 min | ActiveTrack and the virtual sticks of the app, tips and warnings, return to home on low battery |
 
 <table>
   <tr>
@@ -31,18 +54,24 @@ viewer: no install, one click.
 The logs of the demos come from the
 [VTO Drone Forensics Program](https://cfreds-archive.nist.gov/drone-images.html) dataset (MIT).
 
-## What you can do
+## Features
 
-| | |
-|---|---|
-| **Read** | All log versions, from 1 to 14, including encrypted logs (version 13+) with keychains that can be kept for offline use. Large logs are read record by record |
-| **Normalize** | One frame format for all versions, about 10 per second: position, attitude, speeds, batteries and their cells, RC, camera, gimbal, obstacle avoidance, RTK, tips and warnings of the app, serial numbers and firmware versions |
-| **Export** | JSON (frames or raw records), CSV, GeoJSON and KML tracks, photos and thumbnails embedded in the logs |
-| **Explore** | A [Rerun](https://rerun.io) recording of the flight: the flight in 3D with the attitude, the camera and the obstacles, the map, the states of the aircraft, the events of the app, and plots of the frames, in a tab per topic |
-| **Integrate** | A Rust library, and JavaScript bindings for Node and browsers, with TypeScript types |
-
-The parser is checked on a [corpus](dji-log-parser/tests/corpus/README.md) of about 200 real logs,
-from version 1 to 14.
+- **All log versions**, from 1 to 14, checked on a [corpus](dji-log-parser/tests/corpus/README.md)
+  of about 200 real logs
+- **Encrypted logs** (version 13+), with the keychains fetched from the DJI API and saved for
+  offline use
+- **Normalized frames**, the same for all versions, about 10 per second: position, attitude,
+  speeds, batteries and their cells, RC, camera, gimbal, obstacle avoidance, RTK, tips and warnings
+  of the app
+- **Raw records**, for the data the frames don't hold
+- **Aircraft details**: model, serial numbers of the components, firmware versions, totals of the
+  flight
+- **Exports** to JSON, CSV, GeoJSON and KML
+- **Photos and thumbnails** embedded in the logs, extracted with their GPS position in EXIF
+- **Rerun recordings**: the flight in 3D, the map, the batteries, the sticks, the photos and the
+  events of the app on one timeline
+- **Large logs** read record by record, without keeping them in memory
+- **Rust, Node and browsers**: the parser runs natively or in WebAssembly, with TypeScript types
 
 ## Getting started
 
@@ -94,14 +123,6 @@ See the [npm package README](dji-log-parser-js/README.pkg.md).
 
 Logs version 13 and later need an API key from DJI to be decrypted: see
 [how to obtain one](docs/encryption.md).
-
-## Projects
-
-| Project | Description | Published |
-|---|---|---|
-| [dji-log-parser](dji-log-parser/README.md) | The Rust library | [crates.io](https://crates.io/crates/dji-log-parser) |
-| [dji-log-cli](dji-log-cli/README.md) | The `dji-log` command line tool | [GitHub releases](https://github.com/lvauvillier/dji-log-toolkit/releases) |
-| [dji-log-parser-js](dji-log-parser-js/README.pkg.md) | The JavaScript bindings, in WebAssembly | [npm](https://www.npmjs.com/package/dji-log-parser-js) |
 
 ## Supported aircraft
 
