@@ -10,6 +10,7 @@
 
 - Frames: `custom.time`, the time of the frame in seconds since the first frame: its `osd.flyTime`, or its date on logs without flight time. It never goes back, and keeps the gaps of the missing records. In the CSV, the `CUSTOM.time` column.
 - CLI: the Rerun timeline uses this time.
+- Frames: `battery.cycleCount` and `battery.life`, the number of charge cycles and the remaining life of the battery, in percentage, and the same in `battery1` and `battery2` for each battery of the drones with several batteries. They come from the CenterBattery records in older logs and the SmartBatteryStatic records in recent ones. The life is empty when the log doesn't record it (0 on the Phantom 4 Pro, the Mini 4 Pro or the Mini 5 Pro). In the CSV, the `BATTERY.cycleCount` and `BATTERY.life` columns, and those of `BATTERY1` and `BATTERY2`.
 - Library: when the DJI API rejects the department of the log, as for logs written by apps built on the DJI Mobile SDK (Litchi, DroneDeploy, Dronelink…), `fetch_keychains` and `fetch_keychains_async` try the departments of the DJI apps, as the CLI did. `keychains_requests` gives the requests tried, and `Error::is_department_rejected` the error of the DJI API. JS: `fetchKeychains` tries them too.
 
 ### Fixed

@@ -28,6 +28,7 @@ mod time;
 mod vision;
 
 pub use app::FrameApp;
+use battery::valid_life;
 pub use battery::{FrameBattery, FrameBatteryPack};
 pub use camera::FrameCamera;
 pub use custom::FrameCustom;
@@ -460,6 +461,8 @@ impl FrameBuilder {
                 frame.battery.current = battery.current.abs();
                 frame.battery.current_capacity = battery.current_capacity as u32;
                 frame.battery.full_capacity = battery.full_capacity as u32;
+                frame.battery.cycle_count = Some(battery.number_of_discharges);
+                frame.battery.life = valid_life(battery.life);
                 // Not recorded before version 8
                 if battery.temperature != 0.0 {
                     frame.battery.temperature = battery.temperature;
@@ -509,7 +512,18 @@ impl FrameBuilder {
                 frame.battery.land_battery = Some(battery.land_battery.into());
             }
             Record::SmartBatteryGroup(battery_group) => match battery_group {
-                SmartBatteryGroup::SmartBatteryStatic(_) => {}
+                SmartBatteryGroup::SmartBatteryStatic(battery) => {
+                    match battery.index {
+                        1 => frame.battery1.update_static(battery),
+                        2 => frame.battery2.update_static(battery),
+                        _ => {}
+                    }
+                    // The first battery stands for all of them in logs without a total
+                    if battery.index == 0 || (battery.index == 1 && !self.has_total_battery) {
+                        frame.battery.cycle_count = Some(battery.loop_times);
+                        frame.battery.life = valid_life(battery.battery_life);
+                    }
+                }
                 SmartBatteryGroup::SmartBatteryDynamic(battery) => {
                     self.has_total_battery |= battery.index == 0;
                     match battery.index {

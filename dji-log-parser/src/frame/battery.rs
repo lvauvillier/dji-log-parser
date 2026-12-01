@@ -2,7 +2,7 @@ use serde::Serialize;
 
 use crate::record::smart_battery::BatteryGoHomeStatus;
 
-use crate::record::smart_battery_group::SmartBatteryDynamic;
+use crate::record::smart_battery_group::{SmartBatteryDynamic, SmartBatteryStatic};
 #[cfg(target_arch = "wasm32")]
 use tsify_next::Tsify;
 
@@ -71,6 +71,12 @@ pub struct FrameBattery {
     pub low_warning_go_home: bool,
     /// Indicates if the aircraft lands at the critical battery warning
     pub serious_low_warning_landing: bool,
+    /// Number of charge cycles of the battery
+    #[cfg_attr(target_arch = "wasm32", tsify(optional))]
+    pub cycle_count: Option<u16>,
+    /// Remaining life of the battery, in percentage, none when the log doesn't record it
+    #[cfg_attr(target_arch = "wasm32", tsify(optional))]
+    pub life: Option<u8>,
 }
 
 /// One battery of a drone with several batteries, the others values of the frame being the total
@@ -100,6 +106,12 @@ pub struct FrameBatteryPack {
     /// Cell voltages, in the logs with the cells of this battery
     #[cfg_attr(target_arch = "wasm32", tsify(optional))]
     pub cell_voltages: Option<Vec<f32>>,
+    /// Number of charge cycles of the battery
+    #[cfg_attr(target_arch = "wasm32", tsify(optional))]
+    pub cycle_count: Option<u16>,
+    /// Remaining life of the battery, in percentage, none when the log doesn't record it
+    #[cfg_attr(target_arch = "wasm32", tsify(optional))]
+    pub life: Option<u8>,
 }
 
 impl FrameBatteryPack {
@@ -111,4 +123,15 @@ impl FrameBatteryPack {
         self.full_capacity = Some(battery.full_capacity);
         self.temperature = Some(battery.temperature);
     }
+
+    pub(crate) fn update_static(&mut self, battery: &SmartBatteryStatic) {
+        self.cycle_count = Some(battery.loop_times);
+        self.life = valid_life(battery.battery_life);
+    }
+}
+
+/// Remaining life of a battery, in percentage: 0 when the log doesn't record it (Phantom 4 Pro,
+/// Mini 4 Pro…), and values above 100 aren't percentages
+pub(crate) fn valid_life(life: u8) -> Option<u8> {
+    (1..=100).contains(&life).then_some(life)
 }

@@ -201,7 +201,9 @@ expression: "summarize(fixture(\"v8_phantom3.txt\"), None)"
           "goHomeStatus": null,
           "goHomeCountdown": null,
           "lowWarningGoHome": false,
-          "seriousLowWarningLanding": true
+          "seriousLowWarningLanding": true,
+          "cycleCount": null,
+          "life": null
         },
         "battery1": {
           "chargeLevel": null,
@@ -210,7 +212,9 @@ expression: "summarize(fixture(\"v8_phantom3.txt\"), None)"
           "currentCapacity": null,
           "fullCapacity": null,
           "temperature": null,
-          "cellVoltages": null
+          "cellVoltages": null,
+          "cycleCount": null,
+          "life": null
         },
         "battery2": {
           "chargeLevel": null,
@@ -219,7 +223,9 @@ expression: "summarize(fixture(\"v8_phantom3.txt\"), None)"
           "currentCapacity": null,
           "fullCapacity": null,
           "temperature": null,
-          "cellVoltages": null
+          "cellVoltages": null,
+          "cycleCount": null,
+          "life": null
         },
         "home": {
           "latitude": 0.0,
@@ -445,7 +451,9 @@ expression: "summarize(fixture(\"v8_phantom3.txt\"), None)"
           "goHomeStatus": "NonGoHome",
           "goHomeCountdown": null,
           "lowWarningGoHome": false,
-          "seriousLowWarningLanding": true
+          "seriousLowWarningLanding": true,
+          "cycleCount": 11,
+          "life": 99
         },
         "battery1": {
           "chargeLevel": null,
@@ -454,7 +462,9 @@ expression: "summarize(fixture(\"v8_phantom3.txt\"), None)"
           "currentCapacity": null,
           "fullCapacity": null,
           "temperature": null,
-          "cellVoltages": null
+          "cellVoltages": null,
+          "cycleCount": null,
+          "life": null
         },
         "battery2": {
           "chargeLevel": null,
@@ -463,7 +473,9 @@ expression: "summarize(fixture(\"v8_phantom3.txt\"), None)"
           "currentCapacity": null,
           "fullCapacity": null,
           "temperature": null,
-          "cellVoltages": null
+          "cellVoltages": null,
+          "cycleCount": null,
+          "life": null
         },
         "home": {
           "latitude": 18.096437689911088,
@@ -689,7 +701,9 @@ expression: "summarize(fixture(\"v8_phantom3.txt\"), None)"
           "goHomeStatus": "NonGoHome",
           "goHomeCountdown": null,
           "lowWarningGoHome": false,
-          "seriousLowWarningLanding": true
+          "seriousLowWarningLanding": true,
+          "cycleCount": 11,
+          "life": 99
         },
         "battery1": {
           "chargeLevel": null,
@@ -698,7 +712,9 @@ expression: "summarize(fixture(\"v8_phantom3.txt\"), None)"
           "currentCapacity": null,
           "fullCapacity": null,
           "temperature": null,
-          "cellVoltages": null
+          "cellVoltages": null,
+          "cycleCount": null,
+          "life": null
         },
         "battery2": {
           "chargeLevel": null,
@@ -707,7 +723,9 @@ expression: "summarize(fixture(\"v8_phantom3.txt\"), None)"
           "currentCapacity": null,
           "fullCapacity": null,
           "temperature": null,
-          "cellVoltages": null
+          "cellVoltages": null,
+          "cycleCount": null,
+          "life": null
         },
         "home": {
           "latitude": 18.096437689911088,

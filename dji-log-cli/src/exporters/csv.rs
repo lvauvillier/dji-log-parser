@@ -339,53 +339,59 @@ fn get_headers(frame: &Frame) -> Vec<String> {
         "BATTERY.goHomeCountdown".to_string(),   // Countdown before the return home, in seconds
         "BATTERY.lowWarningGoHome".to_string(),  // Returns home at the low battery warning
         "BATTERY.seriousLowWarningLanding".to_string(), // Lands at the critical battery warning
+        "BATTERY.cycleCount".to_string(),        // Number of charge cycles of the battery
+        "BATTERY.life".to_string(),              // Remaining life of the battery, in percentage
         "BATTERY1.chargeLevel".to_string(), // Battery 1 charge level in percentage, on drones with several batteries
         "BATTERY1.voltage".to_string(),     // Battery 1 voltage, on drones with several batteries
         "BATTERY1.current".to_string(),     // Battery 1 current, on drones with several batteries
         "BATTERY1.currentCapacity".to_string(), // Battery 1 current capacity, on drones with several batteries
         "BATTERY1.fullCapacity".to_string(), // Battery 1 full capacity, on drones with several batteries
         "BATTERY1.temperature".to_string(), // Battery 1 temperature, on drones with several batteries
+        "BATTERY1.cycleCount".to_string(), // Battery 1 number of charge cycles, on drones with several batteries
+        "BATTERY1.life".to_string(), // Battery 1 remaining life in percentage, on drones with several batteries
         "BATTERY2.chargeLevel".to_string(), // Battery 2 charge level in percentage, on drones with several batteries
         "BATTERY2.voltage".to_string(),     // Battery 2 voltage, on drones with several batteries
         "BATTERY2.current".to_string(),     // Battery 2 current, on drones with several batteries
         "BATTERY2.currentCapacity".to_string(), // Battery 2 current capacity, on drones with several batteries
         "BATTERY2.fullCapacity".to_string(), // Battery 2 full capacity, on drones with several batteries
         "BATTERY2.temperature".to_string(), // Battery 2 temperature, on drones with several batteries
-        "HOME.latitude".to_string(),        // Home point latitude in degrees
-        "HOME.longitude".to_string(),       // Home point longitude in degrees
-        "HOME.altitude".to_string(),        // Home point altitude in meters
-        "HOME.heightLimit".to_string(),     // Max allowed height in meters
-        "HOME.isHomeRecord".to_string(),    // Indicates if home point is recorded
-        "HOME.goHomeMode".to_string(),      // Current return-to-home mode
+        "BATTERY2.cycleCount".to_string(), // Battery 2 number of charge cycles, on drones with several batteries
+        "BATTERY2.life".to_string(), // Battery 2 remaining life in percentage, on drones with several batteries
+        "HOME.latitude".to_string(), // Home point latitude in degrees
+        "HOME.longitude".to_string(), // Home point longitude in degrees
+        "HOME.altitude".to_string(), // Home point altitude in meters
+        "HOME.heightLimit".to_string(), // Max allowed height in meters
+        "HOME.isHomeRecord".to_string(), // Indicates if home point is recorded
+        "HOME.goHomeMode".to_string(), // Current return-to-home mode
         "HOME.isDynamicHomePointEnabled".to_string(), // Indicates if dynamic home point is enabled
         "HOME.isNearDistanceLimit".to_string(), // Indicates if the drone is near its distance limit
         "HOME.isNearHeightLimit".to_string(), // Indicates if the drone is near its height limit
         "HOME.isCompassCalibrating".to_string(), // Indicates if compass calibration is in progress
         "HOME.compassCalibrationState".to_string(), // Current state of compass calibration
         "HOME.isMultipleModeEnabled".to_string(), // Indicates if multiple flight modes are enabled
-        "HOME.isBeginnerMode".to_string(),  // Indicates if beginner mode is active
+        "HOME.isBeginnerMode".to_string(), // Indicates if beginner mode is active
         "HOME.isIOCEnabled".to_string(), // Indicates if Intelligent Orientation Control is enabled
-        "HOME.IOCMode".to_string(),      // Current Intelligent Orientation Control mode
+        "HOME.IOCMode".to_string(),  // Current Intelligent Orientation Control mode
         "HOME.goHomeHeight".to_string(), // Return-to-home height in meters
         "HOME.IOCCourseLockAngle".to_string(), // Intelligent Orientation Control course lock angle
         "HOME.maxAllowedHeight".to_string(), // Maximum allowed height for the drone in meters
         "HOME.currentFlightRecordIndex".to_string(), // Index of the current flight record
         "HOME.aircraftHeadDirection".to_string(), // Raw bit of the home record, of unknown meaning
-        "HOME.distance".to_string(),     // Horizontal distance to the home point in meters
-        "HOME.distanceMax".to_string(),  // Maximum horizontal distance to the home point in meters
+        "HOME.distance".to_string(), // Horizontal distance to the home point in meters
+        "HOME.distanceMax".to_string(), // Maximum horizontal distance to the home point in meters
         "RECOVER.appPlatform".to_string(), // The platform of the app used (e.g., iOS, Android)
         "RECOVER.appVersion".to_string(), // Version of the app used
         "RECOVER.aircraftName".to_string(), // Name of the aircraft
         "RECOVER.aircraftSerial".to_string(), // Serial number of the aircraft
         "RECOVER.cameraSerial".to_string(), // Serial number of the camera
-        "RECOVER.rcSerial".to_string(),  // Serial number of the remote control
+        "RECOVER.rcSerial".to_string(), // Serial number of the remote control
         "RECOVER.batterySerial".to_string(), // Serial number of the battery
-        "APP.tip".to_string(),           // App tip
-        "APP.warn".to_string(),          // App warning
-        "APP.aileron".to_string(),       // Right stick horizontal position of the app
-        "APP.elevator".to_string(),      // Right stick vertical position of the app
-        "APP.throttle".to_string(),      // Left stick vertical position of the app
-        "APP.rudder".to_string(),        // Left stick horizontal position of the app
+        "APP.tip".to_string(),       // App tip
+        "APP.warn".to_string(),      // App warning
+        "APP.aileron".to_string(),   // Right stick horizontal position of the app
+        "APP.elevator".to_string(),  // Right stick vertical position of the app
+        "APP.throttle".to_string(),  // Left stick vertical position of the app
+        "APP.rudder".to_string(),    // Left stick horizontal position of the app
         "APP.aileronNormalized".to_string(), // Right stick horizontal position of the app, from -1 to 1
         "APP.elevatorNormalized".to_string(), // Right stick vertical position of the app, from -1 to 1
         "APP.throttleNormalized".to_string(), // Left stick vertical position of the app, from -1 to 1
