@@ -11,6 +11,10 @@
 - Frames: `custom.time`, the time of the frame in seconds since the first frame: its `osd.flyTime`, or its date on logs without flight time. It never goes back, and keeps the gaps of the missing records. In the CSV, the `CUSTOM.time` column.
 - CLI: the Rerun timeline uses this time.
 
+### Fixed
+
+- Frames: the charge level alternated with 0 in the logs whose CenterBattery records leave it empty.
+
 ## [0.7.0] - 2026-11-29
 
 This release adds a [Rerun](https://rerun.io) export to the CLI, to explore a flight in 3D, on a map and in plots: try the [demos](https://github.com/lvauvillier/dji-log-toolkit#try-it-in-your-browser) in your browser. A [step-by-step guide](https://github.com/lvauvillier/dji-log-toolkit/blob/master/docs/getting-started.md) goes from the log on the phone to the flight in the viewer.

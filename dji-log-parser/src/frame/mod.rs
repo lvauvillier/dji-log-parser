@@ -452,7 +452,10 @@ impl FrameBuilder {
                 frame.app.rudder_normalized = Some(normalized_stick(joystick.rudder));
             }
             Record::CenterBattery(battery) => {
-                frame.battery.charge_level = battery.relative_capacity;
+                // Some logs leave it at 0: the SmartBattery records have it
+                if battery.relative_capacity > 0 {
+                    frame.battery.charge_level = battery.relative_capacity;
+                }
                 frame.battery.voltage = battery.voltage;
                 frame.battery.current = battery.current.abs();
                 frame.battery.current_capacity = battery.current_capacity as u32;
