@@ -10,6 +10,7 @@
 
 - Frames: `custom.time`, the time of the frame in seconds since the first frame: its `osd.flyTime`, or its date on logs without flight time. It never goes back, and keeps the gaps of the missing records. In the CSV, the `CUSTOM.time` column.
 - CLI: the Rerun timeline uses this time.
+- Library: when the DJI API rejects the department of the log, as for logs written by apps built on the DJI Mobile SDK (Litchi, DroneDeploy, Dronelink…), `fetch_keychains` and `fetch_keychains_async` try the departments of the DJI apps, as the CLI did. `keychains_requests` gives the requests tried, and `Error::is_department_rejected` the error of the DJI API. JS: `fetchKeychains` tries them too.
 
 ### Fixed
 

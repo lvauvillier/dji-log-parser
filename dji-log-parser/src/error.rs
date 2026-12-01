@@ -38,3 +38,12 @@ pub enum Error {
     #[error("Network connection error")]
     NetworkConnection,
 }
+
+impl Error {
+    /// Whether the DJI API rejected the department of a keychains request: the department of the
+    /// log doesn't match the app that wrote it, another department can be tried (see
+    /// [`DJILog::keychains_requests`](crate::DJILog::keychains_requests)).
+    pub fn is_department_rejected(&self) -> bool {
+        matches!(self, Error::ApiError(message) if message == "invalid ciphertext")
+    }
+}

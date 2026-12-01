@@ -175,8 +175,8 @@ fn keychains(
     Ok(keychains)
 }
 
-/// Fetches the keychains with the department of the log, or the one given. When the department
-/// of the log is rejected, tries the departments of the DJI apps.
+/// Fetches the keychains with the department and version given, or else with those of the log,
+/// then the departments of the DJI apps when the department of the log is rejected.
 fn fetch_keychains(
     parser: &DJILog,
     api_key: &str,
@@ -184,28 +184,12 @@ fn fetch_keychains(
 ) -> Result<Vec<Vec<KeychainFeaturePoint>>, Box<dyn Error>> {
     let department = args.api_custom_department.map(Department::from);
     let version = args.api_custom_version;
-    let fetch = |department| {
+    let keychains = if department.is_some() || version.is_some() {
         parser
-            .keychains_request_with_custom_params(department, version)?
-            .fetch(api_key, None)
+            .keychains_request_with_custom_params(department, version)
+            .and_then(|request| request.fetch(api_key, None))
+    } else {
+        parser.fetch_keychains(api_key)
     };
-
-    let is_custom = department.is_some();
-    match fetch(department) {
-        Err(error) if !is_custom && is_invalid_ciphertext(&error) => {
-            for department in [Department::DJIFly, Department::DJIGO, Department::DJIPilot] {
-                match fetch(Some(department)) {
-                    Err(error) if is_invalid_ciphertext(&error) => continue,
-                    result => return Ok(result?),
-                }
-            }
-            Err(format!("unable to fetch the keychains: {error}").into())
-        }
-        result => Ok(result.map_err(|error| format!("unable to fetch the keychains: {error}"))?),
-    }
-}
-
-/// The error of the DJI API when the department of the request doesn't match the log
-fn is_invalid_ciphertext(error: &dji_log_parser::Error) -> bool {
-    matches!(error, dji_log_parser::Error::ApiError(message) if message == "invalid ciphertext")
+    Ok(keychains.map_err(|error| format!("unable to fetch the keychains: {error}"))?)
 }

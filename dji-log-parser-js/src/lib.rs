@@ -105,8 +105,9 @@ impl DJILogWrapper {
 
     // Fetches keychains using the provided API key.
     ///
-    /// This function first creates a `KeychainRequest` using the `keychain_request()` method,
-    /// then uses that request to fetch the actual keychains from the DJI API.
+    /// This function sends the keychains request with the department of the log to the DJI API,
+    /// then, when the DJI API rejects it, the requests with the departments of the DJI apps (DJI
+    /// Fly, DJI GO and DJI Pilot).
     /// Keychains are required to decode records for logs with a version greater than or equal to 13.
     ///
     /// # Arguments
@@ -120,13 +121,19 @@ impl DJILogWrapper {
         api_key: String,
         endpoint: Option<String>,
     ) -> Result<JSKeychains, JsError> {
-        let keychains = self
-            .inner
-            .keychains_request()
-            .map_err(JsError::from)?
-            .fetch_async(&api_key, endpoint.as_deref())
-            .await
-            .map_err(JsError::from)?;
+        let mut result = Err(dji_log_parser::Error::ApiError(
+            "No keychains request".to_owned(),
+        ));
+        for request in self.inner.keychains_requests().map_err(JsError::from)? {
+            result = request.fetch_async(&api_key, endpoint.as_deref()).await;
+            if !result
+                .as_ref()
+                .is_err_and(dji_log_parser::Error::is_department_rejected)
+            {
+                break;
+            }
+        }
+        let keychains = result.map_err(JsError::from)?;
 
         serde_wasm_bindgen::to_value(&keychains)
             .map_err(JsError::from)

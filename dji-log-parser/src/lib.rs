@@ -408,10 +408,34 @@ impl DJILog {
         Ok(keychain_request)
     }
 
+    /// The keychains requests to send to the DJI API, in order: the first one with the department
+    /// of the log, then one with each department of the DJI apps (DJI Fly, DJI GO and DJI Pilot)
+    /// that the first one doesn't use. The DJI API rejects the department of some logs, written by
+    /// apps built on the DJI Mobile SDK, with an error for which
+    /// [`Error::is_department_rejected`] is true: the next request is then tried.
+    ///
+    /// For logs before version 13, returns a single default request.
+    pub fn keychains_requests(&self) -> Result<Vec<KeychainsRequest>> {
+        let request = self.keychains_request()?;
+        if self.version < 13 {
+            return Ok(vec![request]);
+        }
+        let fallbacks = [Department::DJIFly, Department::DJIGO, Department::DJIPilot]
+            .map(u8::from)
+            .into_iter()
+            .filter(|department| *department != request.department)
+            .map(|department| KeychainsRequest {
+                department,
+                ..request.clone()
+            })
+            .collect::<Vec<_>>();
+        Ok([vec![request], fallbacks].concat())
+    }
+
     /// Fetches keychains using the provided API key.
     ///
-    /// This function first creates a `KeychainRequest` using the `keychain_request()` method,
-    /// then uses that request to fetch the actual keychains from the DJI API.
+    /// This function sends the requests of [`DJILog::keychains_requests`] to the DJI API, one
+    /// after the other while the department is rejected.
     /// Keychains are required to decode records for logs with a version greater than or equal to 13.
     ///
     /// # Arguments
@@ -425,18 +449,24 @@ impl DJILog {
     ///
     #[cfg(not(target_arch = "wasm32"))]
     pub fn fetch_keychains(&self, api_key: &str) -> Result<Vec<Vec<KeychainFeaturePoint>>> {
-        if self.version >= 13 {
-            self.keychains_request()?.fetch(api_key, None)
-        } else {
-            Ok(Vec::new())
+        if self.version < 13 {
+            return Ok(Vec::new());
         }
+        let mut result = Err(Error::ApiError("No keychains request".to_owned()));
+        for request in self.keychains_requests()? {
+            result = request.fetch(api_key, None);
+            if !result.as_ref().is_err_and(Error::is_department_rejected) {
+                break;
+            }
+        }
+        result
     }
 
     /// Fetches keychains asynchronously using the provided API key.
     /// Available on wasm and native behind the `native-async` feature.
     ///
-    /// This function first creates a `KeychainRequest` using the `keychain_request()` method,
-    /// then uses that request to asynchronously fetch the actual keychains from the DJI API.
+    /// This function sends the requests of [`DJILog::keychains_requests`] to the DJI API, one
+    /// after the other while the department is rejected.
     /// Keychains are required to decode records for logs with a version greater than or equal to 13.
     ///
     /// # Arguments
@@ -453,11 +483,17 @@ impl DJILog {
         &self,
         api_key: &str,
     ) -> Result<Vec<Vec<KeychainFeaturePoint>>> {
-        if self.version >= 13 {
-            self.keychains_request()?.fetch_async(api_key, None).await
-        } else {
-            Ok(Vec::new())
+        if self.version < 13 {
+            return Ok(Vec::new());
         }
+        let mut result = Err(Error::ApiError("No keychains request".to_owned()));
+        for request in self.keychains_requests()? {
+            result = request.fetch_async(api_key, None).await;
+            if !result.as_ref().is_err_and(Error::is_department_rejected) {
+                break;
+            }
+        }
+        result
     }
 
     /// Retrieves the parsed raw records from the DJI log.

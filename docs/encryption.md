@@ -31,6 +31,11 @@ read it again offline.
 ## Department and version of the request
 
 The keychains request sends the department (the DJI app that wrote the log) and the version of
-the log. When the department of the log is rejected by the DJI API, the departments of the other
-DJI apps are tried. Both can be forced: `--api-custom-department` and `--api-custom-version` in
-the CLI, `keychains_request_with_custom_params` in the library.
+the log. The DJI API rejects the department of some logs, such as those written by apps built on
+the DJI Mobile SDK (Litchi, DroneDeploy, Dronelink…): the departments of the DJI apps (DJI Fly,
+DJI GO and DJI Pilot) are then tried, by the CLI, by `fetch_keychains` and `fetch_keychains_async`
+in the library, and by `fetchKeychains` in JavaScript. The requests tried are given by
+`keychains_requests` in the library.
+
+Both can be forced, without trying other departments: `--api-custom-department` and
+`--api-custom-version` in the CLI, `keychains_request_with_custom_params` in the library.
