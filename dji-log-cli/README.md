@@ -66,7 +66,7 @@ Several exports can be written in one run:
 | `-o, --output frames.json` | Frames in JSON. Without this option, they go to stdout when no other export is given |
 | `-r, --raw` | Raw records instead of frames in the JSON output |
 | `-c, --csv frames.csv` | Frames in CSV, one column per field |
-| `-g, --geojson track.json` | Flight track in GeoJSON |
+| `-g, --geojson track.json` | Flight track in GeoJSON, with the details of the flight and the date and time of each position (`coordTimes`) |
 | `-k, --kml track.kml` | Flight track in KML |
 | `--gpx track.gpx` | Flight track in GPX, with the date, time and speed of each point: to geotag photos and videos, or for mapping and video overlay tools |
 | `-i, --images image%d.jpeg` | Images embedded in the log |

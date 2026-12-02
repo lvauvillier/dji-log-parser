@@ -5,6 +5,7 @@ mod image;
 mod json;
 mod kml;
 mod rrd;
+mod track;
 
 pub use csv::CSVExporter;
 pub use geojson::GeoJsonExporter;
