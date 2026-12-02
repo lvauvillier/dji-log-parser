@@ -1377,13 +1377,15 @@ fn flight_mode(mode: FlightMode) -> StateValue {
         GPSHotPoint => ("POI", AQUA),
         GPSWaypoint => ("Waypoints", AQUA),
         GPSFollowMe => ("Follow me", AQUA),
-        TrackHeadlock => ("QuickShot", AQUA),
+        TrackHeadlock | QuickShot => ("QuickShot", AQUA),
+        PalmControl => ("Palm control", AQUA),
+        MasterShots => ("MasterShots", AQUA),
         ActiveTrack | TapFly | Draw | TerrainTracking | Tripod | Cinematic | Pano => {
             return StateValue::from_enum(mode, AQUA)
         }
         AssistedTakeoff | AutoTakeoff | EngineStart => ("Takeoff", ORANGE),
-        AutoLanding | AttiLanding | ConfirmLanding | NaviAdvLanding => ("Landing", ORANGE),
-        GoHome | NaviAdvGoHome => ("Go home", ORANGE),
+        AutoLanding | AttiLanding | ConfirmLanding => ("Landing", ORANGE),
+        GoHome => ("Go home", ORANGE),
         _ => return StateValue::from_enum(mode, BLUE),
     };
     StateValue::new(format!("{mode:?}"), label, color)

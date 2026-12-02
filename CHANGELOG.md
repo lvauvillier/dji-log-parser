@@ -4,6 +4,7 @@
 
 ### Changed
 
+- Records: the flight modes 36 and 37 are `PalmControl` and `QuickShot`, instead of `NaviAdvGoHome` and `NaviAdvLanding`: the logs show them with the tips of the palm control of the Spark and the QuickShots of the Mini 4 Pro.
 - Frames: an OSD record with the flight time of the previous one, in tenths of a second, updates its frame instead of starting a new one, so that each frame has its own flight time. The Mavic 4 Pro writes an extra OSD record about 25 ms after every other one, the Mavic 2 Enterprise logs of version 8 write each record twice, and some older logs write the last OSD record again when the next one is late: their frames had repeated flight times. Logs without flight time keep all their records.
 
 ### Added
@@ -14,6 +15,7 @@
 - Library: when the DJI API rejects the department of the log, as for logs written by apps built on the DJI Mobile SDK (Litchi, DroneDeploy, Dronelink…), `fetch_keychains` and `fetch_keychains_async` try the departments of the DJI apps, as the CLI did. `keychains_requests` gives the requests tried, and `Error::is_department_rejected` the error of the DJI API. JS: `fetchKeychains` tries them too.
 - Records: `SmartBattery.isGoHomeBatteryReached` and `isLandBatteryReached`, bits 2 and 3 of the status: the charge reached `goHomeBattery`, needed to return home, or `landBattery`, needed to land. The documentation of `status` names the other bits. `SmartBattery.safeFlyRadius` and `current`, two values that weren't decoded: the radius in which the aircraft can return home, in meters, on the aircraft up to the Phantom 4 Pro, and the current drawn from the battery, in milliamperes (milliampere-hours per second in the oldest logs).
 - Frames: `battery.isLowWarning`, `isSeriousLowWarning`, `isGoHomeBatteryReached` and `isLandBatteryReached`, the bits 0 to 3 of `battery.status`, also in the CSV.
+- Records: the flight mode 58, `MasterShots`.
 
 ### Fixed
 

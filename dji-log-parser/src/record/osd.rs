@@ -413,8 +413,12 @@ pub enum FlightMode {
     ConfirmLanding = 33,
     /// The aircraft should move following the terrain. Shown as TerrainTracking in DJI app.
     TerrainTracking = 35,
-    NaviAdvGoHome = 36,
-    NaviAdvLanding = 37,
+    /// Palm control: takeoff, gestures and landing on the palm (Spark), with the "PalmControl in
+    /// Process" tip
+    PalmControl = 36,
+    /// QuickShot: automatic flight of a short video (Dronie, Rocket, Circle…), ended by the
+    /// "QuickShot complete" tip
+    QuickShot = 37,
     /// Tripod mode. Shown as Tripod in DJI app.
     Tripod = 38,
     /// Active track mode, corresponds to Spotlight active track mode. Shown as QuickShot/ActiveTrack in DJI app.
@@ -422,6 +426,9 @@ pub enum FlightMode {
     /// The motors are just started. Shown as TakeOff in DJI app.
     EngineStart = 41,
     GPSGentle = 43,
+    /// MasterShots: automatic sequence of shots around a subject. Only seen on the Mini 4 Pro,
+    /// without tip that confirms it
+    MasterShots = 58,
     #[serde(untagged)]
     #[num_enum(catch_all)]
     Unknown(u8),
