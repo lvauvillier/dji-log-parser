@@ -27,6 +27,25 @@ pub struct FrameRC {
     /// Position of the flight mode switch
     #[cfg_attr(target_arch = "wasm32", tsify(optional))]
     pub mode_switch: Option<RCModeSwitch>,
+    /// Indicates if the return to home button is pressed, none in the logs without RC records
+    /// (most logs of version 14)
+    #[cfg_attr(target_arch = "wasm32", tsify(optional))]
+    pub return_button: Option<bool>,
+    /// Indicates if the shutter button is pressed
+    #[cfg_attr(target_arch = "wasm32", tsify(optional))]
+    pub shutter_button: Option<bool>,
+    /// Indicates if the video recording button is pressed
+    #[cfg_attr(target_arch = "wasm32", tsify(optional))]
+    pub record_button: Option<bool>,
+    /// Indicates if the playback button is pressed
+    #[cfg_attr(target_arch = "wasm32", tsify(optional))]
+    pub playback_button: Option<bool>,
+    /// Indicates if the C1 custom button is pressed
+    #[cfg_attr(target_arch = "wasm32", tsify(optional))]
+    pub c1_button: Option<bool>,
+    /// Indicates if the C2 custom button is pressed
+    #[cfg_attr(target_arch = "wasm32", tsify(optional))]
+    pub c2_button: Option<bool>,
     /// Right stick horizontal position (aileron), from -1 to 1
     pub aileron_normalized: f32,
     /// Right stick vertical position (elevator), from -1 to 1

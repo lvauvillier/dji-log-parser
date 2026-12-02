@@ -16,6 +16,7 @@
 - Records: `SmartBattery.isGoHomeBatteryReached` and `isLandBatteryReached`, bits 2 and 3 of the status: the charge reached `goHomeBattery`, needed to return home, or `landBattery`, needed to land. The documentation of `status` names the other bits. `SmartBattery.safeFlyRadius` and `current`, two values that weren't decoded: the radius in which the aircraft can return home, in meters, on the aircraft up to the Phantom 4 Pro, and the current drawn from the battery, in milliamperes (milliampere-hours per second in the oldest logs).
 - Frames: `battery.isLowWarning`, `isSeriousLowWarning`, `isGoHomeBatteryReached` and `isLandBatteryReached`, the bits 0 to 3 of `battery.status`, also in the CSV.
 - Records: the flight mode 58, `MasterShots`.
+- Frames: `rc.returnButton`, `shutterButton`, `recordButton`, `playbackButton`, `c1Button` and `c2Button`, the buttons of the remote controller, from the RC records (none in most logs of version 14). Also in the CSV.
 
 ### Fixed
 

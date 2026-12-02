@@ -302,6 +302,12 @@ fn get_headers(frame: &Frame) -> Vec<String> {
         "RC.throttle".to_string(), // Left stick vertical position (throttle)
         "RC.rudder".to_string(),   // Left stick horizontal position (rudder)
         "RC.modeSwitch".to_string(), // Position of the flight mode switch
+        "RC.returnButton".to_string(), // The return to home button is pressed
+        "RC.shutterButton".to_string(), // The shutter button is pressed
+        "RC.recordButton".to_string(), // The video recording button is pressed
+        "RC.playbackButton".to_string(), // The playback button is pressed
+        "RC.c1Button".to_string(), // The C1 custom button is pressed
+        "RC.c2Button".to_string(), // The C2 custom button is pressed
         "RC.aileronNormalized".to_string(), // Right stick horizontal position, from -1 to 1
         "RC.elevatorNormalized".to_string(), // Right stick vertical position, from -1 to 1
         "RC.throttleNormalized".to_string(), // Left stick vertical position, from -1 to 1

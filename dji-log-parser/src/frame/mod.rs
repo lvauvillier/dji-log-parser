@@ -450,6 +450,12 @@ impl FrameBuilder {
                 frame
                     .rc
                     .set_sticks(rc.aileron, rc.elevator, rc.throttle, rc.rudder);
+                frame.rc.return_button = Some(rc.return_btn);
+                frame.rc.shutter_button = Some(rc.shutter_btn_down);
+                frame.rc.record_button = Some(rc.record_btn_down);
+                frame.rc.playback_button = Some(rc.playback_btn_down);
+                frame.rc.c1_button = Some(rc.custom_function_btn1_down);
+                frame.rc.c2_button = Some(rc.custom_function_btn2_down);
             }
             Record::RCDisplayField(rc) => {
                 frame
