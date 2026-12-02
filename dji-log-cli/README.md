@@ -68,7 +68,7 @@ Several exports can be written in one run:
 | `-c, --csv frames.csv` | Frames in CSV, one column per field |
 | `-g, --geojson track.json` | Flight track in GeoJSON |
 | `-k, --kml track.kml` | Flight track in KML |
-| `--gpx track.gpx` | Flight track in GPX, with the date and time of each point: to geotag photos and videos, or for mapping and video overlay tools |
+| `--gpx track.gpx` | Flight track in GPX, with the date, time and speed of each point: to geotag photos and videos, or for mapping and video overlay tools |
 | `-i, --images image%d.jpeg` | Images embedded in the log |
 | `-t, --thumbnails thumbnail%d.jpeg` | Thumbnails embedded in the log |
 | `--rrd flight.rrd` | [Rerun](https://rerun.io) recording of the flight |

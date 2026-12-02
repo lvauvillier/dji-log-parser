@@ -8,8 +8,8 @@ use dji_log_parser::DJILog;
 
 use crate::{write_file, Cli, ExportResult, Exporter};
 
-/// Track of the aircraft in GPX 1.1, with the date and time of each point: read by the photo
-/// geotagging, video overlay and mapping tools
+/// Track of the aircraft in GPX 1.1, with the date and time of each point, and its speed in the
+/// Garmin extension: read by the photo geotagging, video overlay and mapping tools
 pub struct GpxExporter;
 
 impl Exporter for GpxExporter {
@@ -59,12 +59,20 @@ fn gpx(frames: &[Frame], name: &str, start_time: Option<DateTime<Utc>>) -> Strin
                 time.to_rfc3339_opts(SecondsFormat::Millis, true)
             );
         }
+        // Speed over the ground, in the Garmin extension: GPX 1.1 has no speed
+        let _ = write!(
+            points,
+            "<extensions><gpxtpx:TrackPointExtension><gpxtpx:speed>{:.2}</gpxtpx:speed>\
+             </gpxtpx:TrackPointExtension></extensions>",
+            osd.x_speed.hypot(osd.y_speed)
+        );
         points.push_str("</trkpt>\n");
     }
 
     format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
-         <gpx version=\"1.1\" creator=\"dji-log\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n\
+         <gpx version=\"1.1\" creator=\"dji-log\" xmlns=\"http://www.topografix.com/GPX/1/1\" \
+         xmlns:gpxtpx=\"http://www.garmin.com/xmlschemas/TrackPointExtension/v2\">\n\
          \x20 <trk>\n\
          \x20   <name>{}</name>\n\
          \x20   <trkseg>\n\
@@ -134,6 +142,8 @@ mod tests {
         frame.osd.height = 2.25;
         frame.home.altitude = 150.0;
         frame.osd.altitude = 152.25;
+        frame.osd.x_speed = 3.0;
+        frame.osd.y_speed = -4.0;
         frame.custom.time = time;
         if let Some(date_time) = date_time {
             frame.custom.date_time = date_time.parse().unwrap();
@@ -157,7 +167,8 @@ mod tests {
         assert_eq!(gpx.matches("<trkpt").count(), 2);
         assert!(gpx.contains(
             "<trkpt lat=\"48.8566000\" lon=\"2.3522000\"><ele>152.25</ele>\
-             <time>2024-09-08T12:54:46.150Z</time></trkpt>"
+             <time>2024-09-08T12:54:46.150Z</time><extensions><gpxtpx:TrackPointExtension>\
+             <gpxtpx:speed>5.00</gpxtpx:speed></gpxtpx:TrackPointExtension></extensions></trkpt>"
         ));
         assert!(gpx.contains("<time>2024-09-08T12:54:46.250Z</time>"));
     }

@@ -17,7 +17,7 @@
 - Frames: `battery.isLowWarning`, `isSeriousLowWarning`, `isGoHomeBatteryReached` and `isLandBatteryReached`, the bits 0 to 3 of `battery.status`, also in the CSV.
 - Records: the flight mode 58, `MasterShots`.
 - Frames: `rc.returnButton`, `shutterButton`, `recordButton`, `playbackButton`, `c1Button` and `c2Button`, the buttons of the remote controller, from the RC records (none in most logs of version 14). Also in the CSV.
-- CLI: `--gpx <FILE>`, the flight track in GPX 1.1 with the altitude and the date and time of each point, for the photo geotagging, mapping and video overlay tools. The points without GNSS position are left out, and those before the first Home record take its altitude.
+- CLI: `--gpx <FILE>`, the flight track in GPX 1.1 with the altitude, the date and time and the speed over the ground (in the Garmin `TrackPointExtension`) of each point, for the photo geotagging, mapping and video overlay tools. The points without GNSS position are left out, and those before the first Home record take its altitude.
 
 ### Fixed
 
