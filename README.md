@@ -15,7 +15,7 @@ developers.
 
 | Tool | Role | Get it |
 |---|---|---|
-| **[dji‑log](dji-log-cli/README.md)** | Exports a log to JSON, CSV, KML, GeoJSON, images, or a Rerun recording to replay the flight | [Binaries](https://github.com/lvauvillier/dji-log-toolkit/releases)<br>Windows, macOS, Linux |
+| **[dji‑log](dji-log-cli/README.md)** | Exports a log to JSON, CSV, KML, GPX, GeoJSON, images, or a Rerun recording to replay the flight | [Binaries](https://github.com/lvauvillier/dji-log-toolkit/releases)<br>Windows, macOS, Linux |
 
 **Parsers**
 
@@ -66,7 +66,7 @@ The logs of the demos come from the
 - **Raw records**, for the data the frames don't hold
 - **Aircraft details**: model, serial numbers of the components, firmware versions, totals of the
   flight
-- **Exports** to JSON, CSV, GeoJSON and KML
+- **Exports** to JSON, CSV, GeoJSON, KML and GPX
 - **Photos and thumbnails** embedded in the logs, extracted with their GPS position in EXIF
 - **Rerun recordings**: the flight in 3D, the map, the batteries, the sticks, the photos and the
   events of the app on one timeline

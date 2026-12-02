@@ -1,5 +1,6 @@
 mod csv;
 mod geojson;
+mod gpx;
 mod image;
 mod json;
 mod kml;
@@ -7,6 +8,7 @@ mod rrd;
 
 pub use csv::CSVExporter;
 pub use geojson::GeoJsonExporter;
+pub use gpx::GpxExporter;
 pub use image::ImageExporter;
 pub use json::JsonExporter;
 pub use kml::KmlExporter;

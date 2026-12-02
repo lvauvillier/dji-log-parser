@@ -1,7 +1,7 @@
 # dji-log
 
 A command line tool to read DJI flight logs (`DJIFlightRecord_*.txt`) and export them to JSON,
-CSV, GeoJSON, KML, images and [Rerun](https://rerun.io) recordings. It supports all log versions,
+CSV, GeoJSON, KML, GPX, images and [Rerun](https://rerun.io) recordings. It supports all log versions,
 including encrypted logs (version 13+).
 
 It is built on the [dji-log-parser](../dji-log-parser/README.md) library.
@@ -68,6 +68,7 @@ Several exports can be written in one run:
 | `-c, --csv frames.csv` | Frames in CSV, one column per field |
 | `-g, --geojson track.json` | Flight track in GeoJSON |
 | `-k, --kml track.kml` | Flight track in KML |
+| `--gpx track.gpx` | Flight track in GPX, with the date and time of each point: to geotag photos and videos, or for mapping and video overlay tools |
 | `-i, --images image%d.jpeg` | Images embedded in the log |
 | `-t, --thumbnails thumbnail%d.jpeg` | Thumbnails embedded in the log |
 | `--rrd flight.rrd` | [Rerun](https://rerun.io) recording of the flight |

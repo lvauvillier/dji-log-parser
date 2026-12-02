@@ -5,7 +5,8 @@ use dji_log_parser::layout::auxiliary::Department;
 use dji_log_parser::record::Record;
 use dji_log_parser::DJILog;
 use exporters::{
-    CSVExporter, GeoJsonExporter, ImageExporter, JsonExporter, KmlExporter, RrdExporter,
+    CSVExporter, GeoJsonExporter, GpxExporter, ImageExporter, JsonExporter, KmlExporter,
+    RrdExporter,
 };
 use std::error::Error;
 use std::fs;
@@ -41,6 +42,11 @@ pub(crate) struct Cli {
     /// Generate KML file
     #[arg(short, long)]
     kml: Option<String>,
+
+    /// Generate a GPX file: the track with the date and time of each point, to geotag photos and
+    /// videos
+    #[arg(long, value_name = "FILE")]
+    gpx: Option<String>,
 
     /// Generate CSV file
     #[arg(short, long)]
@@ -86,6 +92,7 @@ impl Cli {
             || self.thumbnails.is_some()
             || self.geojson.is_some()
             || self.kml.is_some()
+            || self.gpx.is_some()
             || self.csv.is_some()
             || self.rrd.is_some()
             || self.rerun
@@ -149,6 +156,7 @@ fn run(args: Cli) -> Result<(), Box<dyn Error>> {
         Box::new(ImageExporter),
         Box::new(GeoJsonExporter),
         Box::new(KmlExporter),
+        Box::new(GpxExporter),
         Box::new(CSVExporter),
         Box::new(RrdExporter),
     ];
