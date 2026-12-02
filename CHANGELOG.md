@@ -16,6 +16,7 @@
 ### Fixed
 
 - Frames: the charge level alternated with 0 in the logs whose CenterBattery records leave it empty.
+- Library: logs of version 11 and older that end before their details, usually because the app stopped while it was recording, failed with "detail offset … is beyond end of file". Their records are now read up to the end of the file, and their details come from their first Recover record (aircraft, serial numbers, app), without the address, the totals and the start time. `DJILog.isTruncated` (`isTruncated` in JavaScript) tells these logs, and the CLI warns about them.
 
 ## [0.7.0] - 2026-11-29
 

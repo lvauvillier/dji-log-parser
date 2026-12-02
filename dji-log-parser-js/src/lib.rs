@@ -50,6 +50,14 @@ impl DJILogWrapper {
         self.inner.version
     }
 
+    /// The log ends before its details, usually because the app stopped while it was recording:
+    /// its details come from its first Recover record, without the address, the totals and the
+    /// start time
+    #[wasm_bindgen(getter, js_name = isTruncated)]
+    pub fn is_truncated(&self) -> bool {
+        self.inner.is_truncated
+    }
+
     /// Get details
     #[wasm_bindgen(getter)]
     pub fn details(&self) -> Result<JSDetails, JsError> {

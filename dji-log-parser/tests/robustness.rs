@@ -63,12 +63,52 @@ fn truncated_logs_do_not_panic() {
 }
 
 #[test]
-fn out_of_bounds_detail_offset_is_an_error() {
+fn out_of_bounds_detail_offset_is_a_truncated_log() {
     let mut bytes = fixture("v4.txt");
     // detail_offset is the first u64 of the prefix (used as is for versions < 12)
     bytes[..8].copy_from_slice(&u64::MAX.to_le_bytes());
 
-    assert!(DJILog::from_bytes(bytes).is_err());
+    let parser = DJILog::from_bytes(bytes).unwrap();
+    assert!(parser.is_truncated);
+    assert!(!parser.frames(None).unwrap().is_empty());
+}
+
+/// Logs before version 12 have their details at the end: cut off, their records are read up to
+/// the end of the file, and the details come from the first Recover record
+#[test]
+fn records_of_truncated_logs_are_read() {
+    for name in [
+        "v4.txt",
+        "v8_mavicpro.txt",
+        "v9_inspire1.txt",
+        "v10_phantom4pro.txt",
+        "v11_mavic2.txt",
+    ] {
+        let bytes = fixture(name);
+        let full = DJILog::from_bytes(bytes.clone()).unwrap();
+        let truncated = DJILog::from_bytes(bytes[..bytes.len() / 2].to_vec()).unwrap();
+        assert!(!full.is_truncated, "{name}");
+        assert!(truncated.is_truncated, "{name}");
+
+        let details = (&truncated.details, &full.details);
+        assert_eq!(details.0.product_type, details.1.product_type, "{name}");
+        assert_eq!(details.0.aircraft_sn, details.1.aircraft_sn, "{name}");
+        assert_eq!(details.0.total_time, 0.0, "{name}");
+
+        // The same frames, but the last one, cut off, and the details
+        let frames = truncated.frames(None).unwrap();
+        let full_frames = full.frames(None).unwrap();
+        assert!(frames.len() > full_frames.len() / 3, "{name}");
+        for (index, (frame, full_frame)) in frames.iter().zip(&full_frames).enumerate() {
+            if index + 1 < frames.len() {
+                assert_eq!(
+                    serde_json::to_value(&frame.osd).unwrap(),
+                    serde_json::to_value(&full_frame.osd).unwrap(),
+                    "{name}: frame {index}"
+                );
+            }
+        }
+    }
 }
 
 #[test]

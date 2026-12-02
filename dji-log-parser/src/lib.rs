@@ -207,8 +207,9 @@ pub use error::{Error, Result};
 use frame::{Frame, Frames};
 use keychain::{EncodedKeychainFeaturePoint, Keychain, KeychainFeaturePoint, KeychainsRequest};
 use layout::auxiliary::{Auxiliary, Department};
-use layout::details::Details;
+use layout::details::{Details, ProductType, DETAIL_INFO_CHECKSUM};
 use layout::prefix::Prefix;
+use record::recover::Recover;
 use record::Record;
 
 use crate::utils::pad_with_zeros;
@@ -221,6 +222,11 @@ pub struct DJILog {
     pub version: u8,
     /// Log Details. Contains record summary and general informations
     pub details: Details,
+    /// The log ends before its details, usually because the app stopped while it was recording
+    /// (version 11 and older, whose details are at the end): its records are read up to the end
+    /// of the file, and its details come from its first Recover record, without the address, the
+    /// totals and the start time.
+    pub is_truncated: bool,
 }
 
 impl DJILog {
@@ -253,6 +259,18 @@ impl DJILog {
         let mut prefix = Prefix::read(&mut Cursor::new(&bytes))?;
 
         let version = prefix.version;
+
+        if version < 12 && !has_details(&bytes, &prefix) {
+            prefix.recover_detail_offset(bytes.len() as u64);
+            let details = Details::from_recover(first_recover(&bytes, &prefix, version));
+            return Ok(DJILog {
+                inner: bytes,
+                prefix,
+                version,
+                details,
+                is_truncated: true,
+            });
+        }
 
         // Decode Detail
         let detail_offset = prefix.detail_offset() as usize;
@@ -294,6 +312,7 @@ impl DJILog {
             prefix,
             version,
             details,
+            is_truncated: false,
         })
     }
 
@@ -604,6 +623,34 @@ impl DJILog {
             self.records_iter(keychains)?,
             self.details.clone(),
         ))
+    }
+}
+
+/// Whether the details of a log before version 12 are where its prefix says: they start with the
+/// address and end with a fixed checksum
+fn has_details(bytes: &[u8], prefix: &Prefix) -> bool {
+    let detail_offset = prefix.detail_offset();
+    detail_offset >= prefix.records_offset()
+        && usize::try_from(detail_offset)
+            .ok()
+            .and_then(|offset| bytes.get(offset.checked_add(87)?..offset.checked_add(91)?))
+            .is_some_and(|checksum| checksum == DETAIL_INFO_CHECKSUM.to_le_bytes())
+}
+
+/// First Recover record of a log without keychains, read up to the end of the file
+fn first_recover(bytes: &[u8], prefix: &Prefix, version: u8) -> Option<Recover> {
+    let mut cursor = Cursor::new(bytes);
+    cursor.set_position(prefix.records_offset());
+    let keychain = RefCell::new(Keychain::empty());
+    loop {
+        utils::skip_lone_image_markers(&mut cursor).ok()?;
+        if cursor.position() >= bytes.len() as u64 {
+            return None;
+        }
+        match Record::read(&mut cursor, version, ProductType::None, &keychain).ok()? {
+            Record::Recover(recover) => return Some(recover),
+            _ => continue,
+        }
     }
 }
 

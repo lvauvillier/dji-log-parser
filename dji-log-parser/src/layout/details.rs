@@ -6,10 +6,14 @@ use std::io::SeekFrom;
 #[cfg(target_arch = "wasm32")]
 use tsify_next::Tsify;
 
+use crate::record::recover::Recover;
 use crate::utils::c_string;
 
+/// Value of `detail_info_checksum` in the details of the logs before version 12, at byte 87
+pub(crate) const DETAIL_INFO_CHECKSUM: i32 = 12345;
+
 #[binread]
-#[derive(Debug, Serialize, Clone)]
+#[derive(Debug, Serialize, Clone, Default)]
 #[serde(rename_all = "camelCase")]
 #[br(little, import(version: u8))]
 #[cfg_attr(target_arch = "wasm32", derive(Tsify))]
@@ -180,6 +184,27 @@ pub enum ProductType {
     Unknown(u8),
 }
 
+impl Details {
+    /// Details of a log without them, from its first Recover record: without the address, the
+    /// totals and the start time
+    pub(crate) fn from_recover(recover: Option<Recover>) -> Self {
+        let Some(recover) = recover else {
+            return Self::default();
+        };
+        Details {
+            product_type: recover.product_type,
+            app_platform: recover.app_platform,
+            app_version: recover.app_version,
+            aircraft_name: recover.aircraft_name,
+            aircraft_sn: recover.aircraft_sn,
+            camera_sn: recover.camera_sn,
+            rc_sn: recover.rc_sn,
+            battery_sn: recover.battery_sn,
+            ..Self::default()
+        }
+    }
+}
+
 // Not derived: num_enum reserves `#[default]` and it conflicts with `catch_all`
 #[allow(clippy::derivable_impls)]
 impl Default for ProductType {
@@ -327,6 +352,12 @@ pub enum Platform {
     #[serde(untagged)]
     #[num_enum(catch_all)]
     Unknown(u8),
+}
+
+impl Default for Platform {
+    fn default() -> Self {
+        Platform::Unknown(0)
+    }
 }
 
 /// Decode the battery serial number from raw bytes, choosing the method based on model:

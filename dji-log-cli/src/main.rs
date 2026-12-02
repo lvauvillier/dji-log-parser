@@ -125,6 +125,13 @@ fn run(args: Cli) -> Result<(), Box<dyn Error>> {
         .map_err(|error| format!("unable to read {}: {error}", args.filepath))?;
     let parser = DJILog::from_bytes(bytes)
         .map_err(|error| format!("unable to parse {}: {error}", args.filepath))?;
+    if parser.is_truncated {
+        eprintln!(
+            "warning: {} ends before its details, the app probably stopped while recording: \
+             the address, the totals and the start time of the flight are missing",
+            args.filepath
+        );
+    }
 
     let keychains = if parser.version >= 13 {
         Some(keychains(&parser, &args)?)
