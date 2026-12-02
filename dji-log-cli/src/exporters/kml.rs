@@ -5,6 +5,7 @@ use kml::types::{AltitudeMode, Coord, Geometry, LineString, Placemark};
 use kml::{Kml, KmlDocument, KmlVersion, KmlWriter};
 use std::collections::HashMap;
 
+use super::track::track_points;
 use crate::{write_file, Cli, ExportResult, Exporter};
 
 pub struct KmlExporter;
@@ -18,16 +19,14 @@ impl Exporter for KmlExporter {
         args: &Cli,
     ) -> ExportResult {
         if let Some(kml_path) = &args.kml {
-            let mut coords = vec![];
-
-            frames.iter().for_each(|frame| {
-                let coord = Coord {
-                    x: frame.osd.longitude,
-                    y: frame.osd.latitude,
-                    z: Some(frame.osd.altitude as f64),
-                };
-                coords.push(coord);
-            });
+            let coords = track_points(frames, &parser.details)
+                .iter()
+                .map(|point| Coord {
+                    x: point.frame.osd.longitude,
+                    y: point.frame.osd.latitude,
+                    z: Some(f64::from(point.altitude)),
+                })
+                .collect();
 
             let mut document_attrs = HashMap::new();
             document_attrs.insert(

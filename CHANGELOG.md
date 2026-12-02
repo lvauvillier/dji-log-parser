@@ -4,6 +4,7 @@
 
 ### Changed
 
+- CLI: the KML track leaves out the positions without GNSS fix (0, 0), and the positions before the first Home record take its altitude instead of 0, as the GeoJSON and GPX tracks.
 - CLI: the GeoJSON track leaves out the positions without GNSS fix (0, 0), and the positions before the first Home record take its altitude instead of 0. Its properties have `coordTimes`, the date and time of each position, `startTime` in ISO 8601 and `productType` without extra quotes, and no longer the internal values of the details (`isFavorite`, `isNew`, `needsUpload`, `recordLineCount`, `detailInfoChecksum` and the sizes and positions of the moment pictures). Without two positions, the feature has no geometry.
 - Records: the flight modes 36 and 37 are `PalmControl` and `QuickShot`, instead of `NaviAdvGoHome` and `NaviAdvLanding`: the logs show them with the tips of the palm control of the Spark and the QuickShots of the Mini 4 Pro.
 - Frames: an OSD record with the flight time of the previous one, in tenths of a second, updates its frame instead of starting a new one, so that each frame has its own flight time. The Mavic 4 Pro writes an extra OSD record about 25 ms after every other one, the Mavic 2 Enterprise logs of version 8 write each record twice, and some older logs write the last OSD record again when the next one is late: their frames had repeated flight times. Logs without flight time keep all their records.
