@@ -35,7 +35,9 @@ pub struct Recover {
     battery_buf: Vec<u8>,
     #[br(calc = parse_battery_sn(product_type, battery_buf))]
     pub battery_sn: String,
-    /// Only in the records of 110 bytes
+    /// Type of the gimbal, only in the records of 110 bytes. It tells the variants of an aircraft
+    /// that share a drone type: on the Mavic 3 Enterprise series, 67 is the Mavic 3E and 69 another
+    /// variant, probably the Mavic 3T (a single log, whose camera type also differs)
     #[br(if(length >= 110))]
     pub gimbal_type: Option<u8>,
 }

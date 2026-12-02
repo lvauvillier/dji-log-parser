@@ -259,6 +259,11 @@ struct FrameBuilder {
     /// Whether a battery record with the current in amperes was read: the current of the
     /// SmartBattery records is only used without them
     has_battery_current: bool,
+    /// Whether a Custom record marked a photo: the photos come from the Custom records then, the
+    /// camera records miss some of them
+    has_custom_photo: bool,
+    /// Whether a camera record was read: the Custom records give the video recording without them
+    has_camera_record: bool,
     /// The camera records keep their photo flag for several records
     is_shooting_photo: bool,
     /// Altitude of the home point from the GNSS, more precise than the one of the home records,
@@ -298,6 +303,8 @@ impl FrameBuilder {
             has_total_battery: false,
             has_battery_current: false,
             is_shooting_photo: false,
+            has_custom_photo: false,
+            has_camera_record: false,
             home_altitude: None,
             geoid_height: None,
             previous_osd: None,
@@ -427,7 +434,11 @@ impl FrameBuilder {
                 frame.gimbal.is_stuck = gimbal.is_stuck;
             }
             Record::Camera(camera) => {
-                if camera.is_shooting_single_photo && !self.is_shooting_photo {
+                self.has_camera_record = true;
+                if camera.is_shooting_single_photo
+                    && !self.is_shooting_photo
+                    && !self.has_custom_photo
+                {
                     frame.camera.is_photo = true;
                 }
                 self.is_shooting_photo = camera.is_shooting_single_photo;
@@ -591,6 +602,17 @@ impl FrameBuilder {
             }
             Record::Custom(custom) => {
                 frame.custom.date_time = custom.update_timestamp;
+                if custom.camera_shoot == 1 && custom.video_shoot == 0 {
+                    frame.camera.is_photo = true;
+                    self.has_custom_photo = true;
+                }
+                if !self.has_camera_record && custom.camera_shoot == 0 {
+                    match custom.video_shoot {
+                        1 => frame.camera.is_video = true,
+                        2 => frame.camera.is_video = false,
+                        _ => {}
+                    }
+                }
             }
             Record::Home(home) => {
                 // Before the GNSS fix, the position is a sentinel value out of range

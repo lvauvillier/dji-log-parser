@@ -154,7 +154,7 @@ expression: "summarize(fixture(\"v9_inspire1.txt\"), None)"
           "isStuck": false
         },
         "camera": {
-          "isPhoto": false,
+          "isPhoto": true,
           "isVideo": false,
           "sdCardIsInserted": false,
           "sdCardState": null

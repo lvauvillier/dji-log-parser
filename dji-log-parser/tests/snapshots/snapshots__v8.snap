@@ -661,7 +661,7 @@ expression: "summarize(fixture(\"v8.txt\"), None)"
         },
         "camera": {
           "isPhoto": false,
-          "isVideo": false,
+          "isVideo": true,
           "sdCardIsInserted": false,
           "sdCardState": null
         },
