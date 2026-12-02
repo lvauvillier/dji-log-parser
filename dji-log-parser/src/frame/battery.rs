@@ -57,10 +57,20 @@ pub struct FrameBattery {
     /// Critical battery warning threshold, in percentage
     #[cfg_attr(target_arch = "wasm32", tsify(optional))]
     pub serious_low_warning: Option<u8>,
-    /// Status bits of the battery: bit 0 is the low warning and bit 1 the critical warning, the
-    /// others are not known
+    /// Status bits of the battery: bit 0 is the low warning, bit 1 the critical warning, bit 2 is
+    /// set when the charge reached `go_home_battery` and bit 3 when it reached `land_battery`. See
+    /// [`SmartBattery::status`](crate::record::smart_battery::SmartBattery::status) for the others
     #[cfg_attr(target_arch = "wasm32", tsify(optional))]
     pub status: Option<u32>,
+    /// Indicates if the charge reached `low_warning` (bit 0 of the status)
+    pub is_low_warning: bool,
+    /// Indicates if the charge reached `serious_low_warning` (bit 1 of the status)
+    pub is_serious_low_warning: bool,
+    /// Indicates if the charge reached `go_home_battery`, needed to return home (bit 2 of the
+    /// status)
+    pub is_go_home_battery_reached: bool,
+    /// Indicates if the charge reached `land_battery`, needed to land (bit 3 of the status)
+    pub is_land_battery_reached: bool,
     /// Return home status of the battery
     #[cfg_attr(target_arch = "wasm32", tsify(optional))]
     pub go_home_status: Option<BatteryGoHomeStatus>,

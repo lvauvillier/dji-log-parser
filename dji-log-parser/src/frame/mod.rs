@@ -256,6 +256,9 @@ struct FrameBuilder {
     frame_index: usize,
     /// On drones with several batteries, the battery of index 0 is the total of all batteries
     has_total_battery: bool,
+    /// Whether a battery record with the current in amperes was read: the current of the
+    /// SmartBattery records is only used without them
+    has_battery_current: bool,
     /// The camera records keep their photo flag for several records
     is_shooting_photo: bool,
     /// Altitude of the home point from the GNSS, more precise than the one of the home records,
@@ -293,6 +296,7 @@ impl FrameBuilder {
             },
             frame_index: 0,
             has_total_battery: false,
+            has_battery_current: false,
             is_shooting_photo: false,
             home_altitude: None,
             geoid_height: None,
@@ -459,6 +463,7 @@ impl FrameBuilder {
                 }
                 frame.battery.voltage = battery.voltage;
                 frame.battery.current = battery.current.abs();
+                self.has_battery_current = true;
                 frame.battery.current_capacity = battery.current_capacity as u32;
                 frame.battery.full_capacity = battery.full_capacity as u32;
                 frame.battery.cycle_count = Some(battery.number_of_discharges);
@@ -498,9 +503,17 @@ impl FrameBuilder {
                 frame.battery.go_home_battery = Some(battery.go_home_battery);
                 frame.battery.land_battery = Some(battery.land_battery);
                 frame.battery.status = Some(battery.status);
+                frame.battery.is_low_warning = battery.is_low_warning;
+                frame.battery.is_serious_low_warning = battery.is_serious_low_warning;
+                frame.battery.is_go_home_battery_reached = battery.is_go_home_battery_reached;
+                frame.battery.is_land_battery_reached = battery.is_land_battery_reached;
                 frame.battery.go_home_status = Some(battery.go_home_status);
                 frame.battery.go_home_countdown =
                     (battery.go_home_countdown > 0).then_some(battery.go_home_countdown);
+                // In milliamperes in the logs without other current, written by recent aircraft
+                if !self.has_battery_current {
+                    frame.battery.current = battery.current / 1000.0;
+                }
             }
             Record::FlightControllerCommonOSDField(FlightControllerCommonOSDField::BatteryOsd(
                 battery,
@@ -535,6 +548,7 @@ impl FrameBuilder {
                     if battery.index == 0 || (battery.index == 1 && !self.has_total_battery) {
                         frame.battery.voltage = battery.current_voltage;
                         frame.battery.current = battery.current_current;
+                        self.has_battery_current = true;
                         frame.battery.current_capacity = battery.remained_capacity;
                         frame.battery.full_capacity = battery.full_capacity;
                         frame.battery.charge_level = battery.capacity_percent;

@@ -335,12 +335,16 @@ fn get_headers(frame: &Frame) -> Vec<String> {
         "BATTERY.lowWarning".to_string(),           // Low battery warning threshold, in percentage
         "BATTERY.seriousLowWarning".to_string(), // Critical battery warning threshold, in percentage
         "BATTERY.status".to_string(),            // Status bits of the battery
-        "BATTERY.goHomeStatus".to_string(),      // Return home status of the battery
-        "BATTERY.goHomeCountdown".to_string(),   // Countdown before the return home, in seconds
-        "BATTERY.lowWarningGoHome".to_string(),  // Returns home at the low battery warning
+        "BATTERY.isLowWarning".to_string(),      // The charge reached the low warning threshold
+        "BATTERY.isSeriousLowWarning".to_string(), // The charge reached the critical threshold
+        "BATTERY.isGoHomeBatteryReached".to_string(), // The charge reached the battery needed to return home
+        "BATTERY.isLandBatteryReached".to_string(), // The charge reached the battery needed to land
+        "BATTERY.goHomeStatus".to_string(),         // Return home status of the battery
+        "BATTERY.goHomeCountdown".to_string(),      // Countdown before the return home, in seconds
+        "BATTERY.lowWarningGoHome".to_string(),     // Returns home at the low battery warning
         "BATTERY.seriousLowWarningLanding".to_string(), // Lands at the critical battery warning
-        "BATTERY.cycleCount".to_string(),        // Number of charge cycles of the battery
-        "BATTERY.life".to_string(),              // Remaining life of the battery, in percentage
+        "BATTERY.cycleCount".to_string(),           // Number of charge cycles of the battery
+        "BATTERY.life".to_string(),                 // Remaining life of the battery, in percentage
         "BATTERY1.chargeLevel".to_string(), // Battery 1 charge level in percentage, on drones with several batteries
         "BATTERY1.voltage".to_string(),     // Battery 1 voltage, on drones with several batteries
         "BATTERY1.current".to_string(),     // Battery 1 current, on drones with several batteries

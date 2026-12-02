@@ -12,9 +12,12 @@
 - CLI: the Rerun timeline uses this time.
 - Frames: `battery.cycleCount` and `battery.life`, the number of charge cycles and the remaining life of the battery, in percentage, and the same in `battery1` and `battery2` for each battery of the drones with several batteries. They come from the CenterBattery records in older logs and the SmartBatteryStatic records in recent ones. The life is empty when the log doesn't record it (0 on the Phantom 4 Pro, the Mini 4 Pro or the Mini 5 Pro). In the CSV, the `BATTERY.cycleCount` and `BATTERY.life` columns, and those of `BATTERY1` and `BATTERY2`.
 - Library: when the DJI API rejects the department of the log, as for logs written by apps built on the DJI Mobile SDK (Litchi, DroneDeploy, Dronelink…), `fetch_keychains` and `fetch_keychains_async` try the departments of the DJI apps, as the CLI did. `keychains_requests` gives the requests tried, and `Error::is_department_rejected` the error of the DJI API. JS: `fetchKeychains` tries them too.
+- Records: `SmartBattery.isGoHomeBatteryReached` and `isLandBatteryReached`, bits 2 and 3 of the status: the charge reached `goHomeBattery`, needed to return home, or `landBattery`, needed to land. The documentation of `status` names the other bits. `SmartBattery.safeFlyRadius` and `current`, two values that weren't decoded: the radius in which the aircraft can return home, in meters, on the aircraft up to the Phantom 4 Pro, and the current drawn from the battery, in milliamperes (milliampere-hours per second in the oldest logs).
+- Frames: `battery.isLowWarning`, `isSeriousLowWarning`, `isGoHomeBatteryReached` and `isLandBatteryReached`, the bits 0 to 3 of `battery.status`, also in the CSV.
 
 ### Fixed
 
+- Frames: `battery.current` was 0 in the logs without other battery records than SmartBattery, as most logs of the Mavic 2 and Mavic Air: it now comes from the SmartBattery records.
 - Frames: the charge level alternated with 0 in the logs whose CenterBattery records leave it empty.
 - Library: logs of version 11 and older that end before their details, usually because the app stopped while it was recording, failed with "detail offset … is beyond end of file". Their records are now read up to the end of the file, and their details come from their first Recover record (aircraft, serial numbers, app), without the address, the totals and the start time. `DJILog.isTruncated` (`isTruncated` in JavaScript) tells these logs, and the CLI warns about them.
 
