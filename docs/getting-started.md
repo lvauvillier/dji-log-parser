@@ -73,7 +73,7 @@ Check that dji-log runs:
 ./dji-log --version
 ```
 
-It prints the version, like `dji-log 0.7.0`. If it doesn't:
+It prints the version, like `dji-log 0.8.0`. If it doesn't:
 
 - macOS says that the developer cannot be verified: the binary isn't signed by Apple. Allow it with
   `xattr -d com.apple.quarantine dji-log`, then run it again.
