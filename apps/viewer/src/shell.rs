@@ -53,6 +53,7 @@ pub fn ui(app: &mut ViewerApp, ui: &mut Ui) {
                             calls: &mut calls,
                         };
                         app.tree.ui(&mut panels, ui);
+                        app.charts.end_frame(ui.ctx());
                         for call in calls {
                             app.dispatch(call);
                         }

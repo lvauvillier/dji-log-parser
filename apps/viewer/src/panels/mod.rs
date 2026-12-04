@@ -18,7 +18,7 @@ mod telemetry;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Pane {
     Map,
-    Charts,
+    Chart(charts::Chart),
     Telemetry,
     Events,
 }
@@ -27,7 +27,7 @@ impl Pane {
     fn title(self) -> &'static str {
         match self {
             Pane::Map => "Map",
-            Pane::Charts => "Charts",
+            Pane::Chart(chart) => chart.title(),
             Pane::Telemetry => "Telemetry",
             Pane::Events => "Events",
         }
@@ -36,18 +36,27 @@ impl Pane {
     fn icon(self) -> Icon {
         match self {
             Pane::Map => Icon::Map,
-            Pane::Charts => Icon::Chart,
+            Pane::Chart(_) => Icon::Chart,
             Pane::Telemetry => Icon::Gauge,
             Pane::Events => Icon::List,
         }
     }
 }
 
-/// The first layout: the map and the charts on the left, telemetry and events on the right
+/// The first layout: the map above the charts, in a grid of two columns, on the left; telemetry
+/// and events on the right
 pub fn default_layout() -> egui_tiles::Tree<Pane> {
     let mut tiles = Tiles::default();
     let map = tiles.insert_pane(Pane::Map);
-    let charts = tiles.insert_pane(Pane::Charts);
+    let charts = charts::Chart::ALL
+        .map(|chart| tiles.insert_pane(Pane::Chart(chart)))
+        .to_vec();
+    let charts = tiles.insert_grid_tile(charts);
+    if let Some(egui_tiles::Tile::Container(egui_tiles::Container::Grid(grid))) =
+        tiles.get_mut(charts)
+    {
+        grid.layout = egui_tiles::GridLayout::Columns(2);
+    }
     let telemetry = tiles.insert_pane(Pane::Telemetry);
     let events = tiles.insert_pane(Pane::Events);
     let left = tiles.insert_vertical_tile(vec![map, charts]);
@@ -56,7 +65,7 @@ pub fn default_layout() -> egui_tiles::Tree<Pane> {
     if let Some(egui_tiles::Tile::Container(egui_tiles::Container::Linear(linear))) =
         tiles.get_mut(left)
     {
-        linear.shares.set_share(map, 1.6);
+        linear.shares.set_share(map, 1.4);
         linear.shares.set_share(charts, 1.0);
     }
     if let Some(egui_tiles::Tile::Container(egui_tiles::Container::Linear(linear))) =
@@ -83,18 +92,22 @@ impl Behavior<Pane> for Panels<'_> {
             map::ui(ui, self.map, self.session, self.calls);
             return UiResponse::None;
         }
-        // The charts start closer to the tabs: the space between their strips sets their rhythm
+        // A chart runs closer to its panel's edges: its axes have room of their own
         let margin = match pane {
-            Pane::Charts => egui::Margin {
+            Pane::Chart(_) => egui::Margin {
+                left: 6,
+                right: 10,
                 top: 4,
-                ..egui::Margin::same(12)
+                bottom: 4,
             },
             _ => egui::Margin::same(12),
         };
         egui::Frame::new().inner_margin(margin).show(ui, |ui| {
             ui.set_min_size(ui.available_size());
             match (pane, self.session.flight()) {
-                (Pane::Charts, Some(_)) => charts::ui(ui, self.charts, self.session, self.calls),
+                (Pane::Chart(chart), Some(_)) => {
+                    charts::ui(ui, self.charts, self.session, self.calls, *chart)
+                }
                 (Pane::Telemetry, Some(flight)) => telemetry::ui(ui, flight, self.session),
                 (Pane::Events, Some(flight)) => {
                     events::ui(ui, flight, self.session.playhead(), self.calls)

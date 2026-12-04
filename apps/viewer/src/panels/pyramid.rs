@@ -1,13 +1,15 @@
-//! Levels of a series for drawing: each level keeps the lowest and highest value of every 16
+//! Levels of a series for drawing: each level keeps the lowest and highest value of every 4
 //! points of the level below, in time order, so that a long flight draws fast and its peaks stay
 //! visible. Built once per channel, as a flight doesn't change once loaded.
 
 use flight_model::{Series, Timeline};
 
-/// Points of a level grouped into one chunk of the next
-const FACTOR: usize = 16;
+/// Points of a level grouped into one chunk of the next. Each chunk keeps two points, so a level
+/// has half the points of the one below: the level drawn is never much coarser than the room for
+/// it, as it would be with bigger chunks.
+const FACTOR: usize = 4;
 /// Levels above the full series
-const LEVELS: usize = 5;
+const LEVELS: usize = 10;
 
 /// A point of a chart: seconds and value, NaN where the value is missing
 pub type Point = [f64; 2];
