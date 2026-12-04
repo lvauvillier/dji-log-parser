@@ -4,9 +4,9 @@ A command line tool to read DJI flight logs (`DJIFlightRecord_*.txt`) and export
 CSV, GeoJSON, KML, GPX, images and [Rerun](https://rerun.io) recordings. It supports all log versions,
 including encrypted logs (version 13+).
 
-It is built on the [dji-log-parser](../dji-log-parser/README.md) library.
+It is built on the [dji-log-parser](../../crates/dji-log-parser/README.md) library.
 
-First time? Follow the [step-by-step guide](../docs/getting-started.md): from the log on your phone
+First time? Follow the [step-by-step guide](../../docs/getting-started.md): from the log on your phone
 to the flight in the Rerun viewer.
 
 ## Installation
@@ -37,7 +37,7 @@ batteries, RC, camera, gimbal, obstacle avoidance, RTK, serial numbers and firmw
 ## Encrypted logs
 
 Logs version 13 and later need an API key to fetch their keychains from the DJI API: see
-[how to obtain one](../docs/encryption.md).
+[how to obtain one](../../docs/encryption.md).
 
 ```bash
 dji-log --api-key __DJI_API_KEY__ --output frames.json DJIFlightRecord.txt
@@ -92,9 +92,9 @@ dji-log --keychains keychains.json --rrd flight.rrd DJIFlightRecord.txt
 rerun flight.rrd
 ```
 
-![A flight in the Rerun viewer](../docs/images/rerun-flight.jpg)
+![A flight in the Rerun viewer](../../docs/images/rerun-flight.jpg)
 
-See the [demos](../README.md#try-it-in-your-browser) to open recordings in your browser.
+See the [demos](../../README.md#try-it-in-your-browser) to open recordings in your browser.
 
 The recording has two timelines, `flight_time` and `time`, and a tab per topic:
 
@@ -121,4 +121,4 @@ dji-log --help
 
 ## License
 
-dji-log is available under the MIT license. See the [LICENSE](../LICENSE) file for more info.
+dji-log is available under the MIT license. See the [LICENSE](../../LICENSE) file for more info.

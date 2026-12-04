@@ -52,7 +52,7 @@ fn cache_dir() -> PathBuf {
     env::var_os("DJI_LOG_CORPUS_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|| {
-            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../target/dji-log-corpus")
+            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target/dji-log-corpus")
         })
 }
 

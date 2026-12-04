@@ -505,7 +505,8 @@ mod tests {
         let frame = frame();
         let headers = get_headers(&frame);
         let log = DJILog::from_bytes(
-            include_bytes!("../../../dji-log-parser/tests/fixtures/v8_mavicpro.txt").to_vec(),
+            include_bytes!("../../../../crates/dji-log-parser/tests/fixtures/v8_mavicpro.txt")
+                .to_vec(),
         )
         .unwrap();
         let details: FrameDetails = log.details.into();

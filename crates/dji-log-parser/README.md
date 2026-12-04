@@ -12,7 +12,7 @@ exports logs to JSON, CSV, GeoJSON, KML and [Rerun](https://rerun.io), and JavaS
 ## Features
 
 - Parse all log versions, from 1 to 14, including encrypted logs (version 13+), checked on a
-  [corpus](https://github.com/lvauvillier/dji-log-toolkit/blob/master/dji-log-parser/tests/corpus/README.md)
+  [corpus](https://github.com/lvauvillier/dji-log-toolkit/blob/master/crates/dji-log-parser/tests/corpus/README.md)
   of about 200 real logs
 - Normalize records across log versions into frames with a consistent format: position,
   attitude, speeds, batteries, RC, camera, gimbal, obstacle avoidance, RTK, serial numbers and

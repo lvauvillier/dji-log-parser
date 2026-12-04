@@ -15,14 +15,14 @@ developers.
 
 | Tool | Role | Get it |
 |---|---|---|
-| **[dji‑log](dji-log-cli/README.md)** | Exports a log to JSON, CSV, KML, GPX, GeoJSON, images, or a Rerun recording to replay the flight | [Binaries](https://github.com/lvauvillier/dji-log-toolkit/releases)<br>Windows, macOS, Linux |
+| **[dji‑log](apps/cli/README.md)** | Exports a log to JSON, CSV, KML, GPX, GeoJSON, images, or a Rerun recording to replay the flight | [Binaries](https://github.com/lvauvillier/dji-log-toolkit/releases)<br>Windows, macOS, Linux |
 
 **Parsers**
 
 | Library | Role | Get it |
 |---|---|---|
-| **[dji‑log‑parser](dji-log-parser/README.md)** | Decodes the logs into normalized frames: position, attitude, speeds, batteries, RC, camera, gimbal, obstacle avoidance, RTK… | [crates.io](https://crates.io/crates/dji-log-parser)<br>Rust |
-| **[dji‑log‑parser‑js](dji-log-parser-js/README.pkg.md)** | The Rust parser for Node and browsers, in WebAssembly, with TypeScript types | [npm](https://www.npmjs.com/package/dji-log-parser-js)<br>JavaScript |
+| **[dji‑log‑parser](crates/dji-log-parser/README.md)** | Decodes the logs into normalized frames: position, attitude, speeds, batteries, RC, camera, gimbal, obstacle avoidance, RTK… | [crates.io](https://crates.io/crates/dji-log-parser)<br>Rust |
+| **[dji‑log‑parser‑js](crates/dji-log-parser-js/README.pkg.md)** | The Rust parser for Node and browsers, in WebAssembly, with TypeScript types | [npm](https://www.npmjs.com/package/dji-log-parser-js)<br>JavaScript |
 
 ## Example: data analysis in the Rerun viewer
 
@@ -56,7 +56,7 @@ The logs of the demos come from the
 
 ## Features
 
-- **All log versions**, from 1 to 14, checked on a [corpus](dji-log-parser/tests/corpus/README.md)
+- **All log versions**, from 1 to 14, checked on a [corpus](crates/dji-log-parser/tests/corpus/README.md)
   of about 200 real logs
 - **Encrypted logs** (version 13+), with the keychains fetched from the DJI API and saved for
   offline use
@@ -88,7 +88,7 @@ dji-log --csv frames.csv --kml track.kml DJIFlightRecord.txt
 dji-log --rrd flight.rrd DJIFlightRecord.txt && rerun flight.rrd
 ```
 
-See the [CLI README](dji-log-cli/README.md).
+See the [CLI README](apps/cli/README.md).
 
 ### Rust
 
@@ -101,7 +101,7 @@ let parser = DJILog::from_bytes(std::fs::read("DJIFlightRecord.txt")?)?;
 let frames = parser.frames(None)?;
 ```
 
-See the [library README](dji-log-parser/README.md) and the
+See the [library README](crates/dji-log-parser/README.md) and the
 [documentation](https://docs.rs/dji-log-parser).
 
 ### JavaScript
@@ -117,7 +117,7 @@ const parser = new DJILog(buffer);
 const frames = parser.frames();
 ```
 
-See the [npm package README](dji-log-parser-js/README.pkg.md).
+See the [npm package README](crates/dji-log-parser-js/README.pkg.md).
 
 ## Encrypted logs
 

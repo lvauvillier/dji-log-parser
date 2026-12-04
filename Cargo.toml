@@ -1,11 +1,10 @@
 [workspace]
 resolver = "2"
-members = ["dji-log-parser", "dji-log-cli", "dji-log-parser-js"]
+members = ["crates/dji-log-parser", "crates/dji-log-parser-js", "apps/cli"]
 
 [workspace.package]
 authors = ["Luc Vauvillier <luc.vauvillier@gmail.com>"]
 edition = "2021"
-version = "0.8.0"
 repository = "https://github.com/lvauvillier/dji-log-toolkit"
 license = "MIT"
 keywords = ["dji", "UAV", "parser", "drones"]
@@ -17,7 +16,7 @@ categories = [
 ]
 
 [workspace.dependencies]
-dji-log-parser = { path = "dji-log-parser" }
+dji-log-parser = { path = "crates/dji-log-parser" }
 aes = "0.9.4"
 async-channel = "2.5"
 base64 = "0.23"

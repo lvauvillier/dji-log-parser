@@ -207,7 +207,7 @@ The same command writes other files, alone or together:
 - `--images photo%d.jpeg`: the photos stored in the log (`%d` is replaced by their number)
 - `--output flight.json`: all the data in JSON
 
-See the [CLI README](../dji-log-cli/README.md) for all the options.
+See the [CLI README](../apps/cli/README.md) for all the options.
 
 ## Troubleshooting
 

@@ -3,7 +3,7 @@
 # corpus (VTO Drone Forensics Program dataset).
 #
 # The logs are read from the corpus cache: run the corpus test once to download them
-# (see dji-log-parser/tests/corpus/README.md). The recordings are published on the `demos`
+# (see crates/dji-log-parser/tests/corpus/README.md). The recordings are published on the `demos`
 # branch, and must be written again when the Rerun version changes.
 #
 # Usage: scripts/demos.sh [output directory, default target/demos]

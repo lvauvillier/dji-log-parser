@@ -1,6 +1,6 @@
 [package]
 name = "dji-log-cli"
-version.workspace = true
+version = "0.8.0"
 description = "CLI for parsing DJI txt logs"
 categories.workspace = true
 authors.workspace = true

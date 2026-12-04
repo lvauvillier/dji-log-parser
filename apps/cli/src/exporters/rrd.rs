@@ -2408,7 +2408,7 @@ mod tests {
 
     /// The rows over time of each entity of the recording of a fixture log, static rows apart
     fn recorded_rows(fixture: &str) -> (usize, BTreeMap<String, usize>, BTreeMap<String, usize>) {
-        let path = format!("../dji-log-parser/tests/fixtures/{fixture}");
+        let path = format!("../../crates/dji-log-parser/tests/fixtures/{fixture}");
         let log = DJILog::from_bytes(std::fs::read(path).unwrap()).unwrap();
         let records = log.records(None).unwrap();
         let frames = records_to_frames(&records, log.details.clone());

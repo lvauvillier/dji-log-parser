@@ -22,11 +22,11 @@ read it again offline.
 
 - CLI: `--save-keychains keychains.json` writes them when they are fetched, and
   `--keychains keychains.json` reads them instead of calling the DJI API. See the
-  [CLI README](../dji-log-cli/README.md#encrypted-logs).
+  [CLI README](../apps/cli/README.md#encrypted-logs).
 - Rust: the keychains returned by `fetch_keychains` are serializable with serde. See the
-  [library README](../dji-log-parser/README.md#encrypted-logs).
+  [library README](../crates/dji-log-parser/README.md#encrypted-logs).
 - JavaScript: `fetchKeychains` returns plain objects that can be stored as JSON. See the
-  [npm package README](../dji-log-parser-js/README.pkg.md#retrieve-keychains).
+  [npm package README](../crates/dji-log-parser-js/README.pkg.md#retrieve-keychains).
 
 ## Department and version of the request
 
