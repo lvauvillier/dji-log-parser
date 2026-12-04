@@ -1,0 +1,167 @@
+//! The panels, as tiles the user can split, move and tab. A panel reads the session and asks for
+//! commands; it never changes the session itself nor talks to another panel.
+
+use egui::{Stroke, Ui, WidgetText};
+use egui_tiles::{Behavior, SimplificationOptions, TabState, TileId, Tiles, UiResponse};
+use flight_commands::{Call, Session};
+
+use crate::theme;
+use crate::ui::icons::Icon;
+use crate::ui::widgets;
+
+mod events;
+mod telemetry;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Pane {
+    Map,
+    Charts,
+    Telemetry,
+    Events,
+}
+
+impl Pane {
+    fn title(self) -> &'static str {
+        match self {
+            Pane::Map => "Map",
+            Pane::Charts => "Charts",
+            Pane::Telemetry => "Telemetry",
+            Pane::Events => "Events",
+        }
+    }
+
+    fn icon(self) -> Icon {
+        match self {
+            Pane::Map => Icon::Map,
+            Pane::Charts => Icon::Chart,
+            Pane::Telemetry => Icon::Gauge,
+            Pane::Events => Icon::List,
+        }
+    }
+}
+
+/// The first layout: the map and the charts on the left, telemetry and events on the right
+pub fn default_layout() -> egui_tiles::Tree<Pane> {
+    let mut tiles = Tiles::default();
+    let map = tiles.insert_pane(Pane::Map);
+    let charts = tiles.insert_pane(Pane::Charts);
+    let telemetry = tiles.insert_pane(Pane::Telemetry);
+    let events = tiles.insert_pane(Pane::Events);
+    let left = tiles.insert_vertical_tile(vec![map, charts]);
+    let right = tiles.insert_tab_tile(vec![telemetry, events]);
+    let root = tiles.insert_horizontal_tile(vec![left, right]);
+    if let Some(egui_tiles::Tile::Container(egui_tiles::Container::Linear(linear))) =
+        tiles.get_mut(left)
+    {
+        linear.shares.set_share(map, 2.0);
+        linear.shares.set_share(charts, 1.0);
+    }
+    if let Some(egui_tiles::Tile::Container(egui_tiles::Container::Linear(linear))) =
+        tiles.get_mut(root)
+    {
+        linear.shares.set_share(left, 3.0);
+        linear.shares.set_share(right, 1.0);
+    }
+    egui_tiles::Tree::new(egui::Id::unique("panels"), root, tiles)
+}
+
+/// What panels see while they draw
+pub struct Panels<'a> {
+    pub session: &'a Session,
+    /// Commands the panels ask for, run once the frame is drawn
+    pub calls: &'a mut Vec<Call>,
+}
+
+impl Behavior<Pane> for Panels<'_> {
+    fn pane_ui(&mut self, ui: &mut Ui, _tile_id: TileId, pane: &mut Pane) -> UiResponse {
+        egui::Frame::new().inner_margin(12).show(ui, |ui| {
+            ui.set_min_size(ui.available_size());
+            match (pane, self.session.flight()) {
+                (Pane::Telemetry, Some(flight)) => telemetry::ui(ui, flight, self.session),
+                (Pane::Events, Some(flight)) => {
+                    events::ui(ui, flight, self.session.playhead(), self.calls)
+                }
+                (pane, Some(_)) => {
+                    widgets::placeholder(ui, pane.icon(), pane.title(), "Coming in the viewer v0.1")
+                }
+                (pane, None) => {
+                    widgets::placeholder(ui, pane.icon(), pane.title(), "No flight open")
+                }
+            }
+        });
+        UiResponse::None
+    }
+
+    fn tab_title_for_pane(&mut self, pane: &Pane) -> WidgetText {
+        pane.title().into()
+    }
+
+    fn simplification_options(&self) -> SimplificationOptions {
+        SimplificationOptions {
+            all_panes_must_have_tabs: true,
+            ..SimplificationOptions::default()
+        }
+    }
+
+    fn gap_width(&self, _style: &egui::Style) -> f32 {
+        1.0
+    }
+
+    fn tab_bar_height(&self, _style: &egui::Style) -> f32 {
+        30.0
+    }
+
+    fn tab_bar_color(&self, _visuals: &egui::Visuals) -> egui::Color32 {
+        theme::BG
+    }
+
+    fn tab_bg_color(
+        &self,
+        _visuals: &egui::Visuals,
+        _tiles: &Tiles<Pane>,
+        _tile_id: TileId,
+        state: &TabState,
+    ) -> egui::Color32 {
+        if state.active {
+            theme::WASH_SELECTED
+        } else {
+            egui::Color32::TRANSPARENT
+        }
+    }
+
+    fn tab_outline_stroke(
+        &self,
+        _visuals: &egui::Visuals,
+        _tiles: &Tiles<Pane>,
+        _tile_id: TileId,
+        _state: &TabState,
+    ) -> Stroke {
+        Stroke::NONE
+    }
+
+    fn tab_bar_hline_stroke(&self, _visuals: &egui::Visuals) -> Stroke {
+        Stroke::new(1.0, theme::LINE)
+    }
+
+    fn tab_text_color(
+        &self,
+        _visuals: &egui::Visuals,
+        _tiles: &Tiles<Pane>,
+        _tile_id: TileId,
+        state: &TabState,
+    ) -> egui::Color32 {
+        if state.active {
+            theme::INK
+        } else {
+            theme::INK_3
+        }
+    }
+
+    fn resize_stroke(&self, ui: &Ui, resize_id: egui::Id, state: egui::HighlightState) -> Stroke {
+        ui.resize_line_stroke(resize_id, state, Stroke::new(1.0, theme::LINE))
+    }
+
+    fn drag_preview_color(&self, _visuals: &egui::Visuals) -> egui::Color32 {
+        theme::ACCENT.gamma_multiply(0.15)
+    }
+}

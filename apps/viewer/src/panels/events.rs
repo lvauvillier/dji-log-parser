@@ -1,0 +1,95 @@
+//! The events of the flight: a click moves the playhead to the event
+
+use egui::{Align2, CornerRadius, Sense, Ui, Vec2};
+use flight_commands::Call;
+use flight_model::{Event, EventKind, FlightLog, Severity};
+use serde_json::json;
+
+use crate::theme;
+
+const ROW_HEIGHT: f32 = 28.0;
+
+pub fn ui(ui: &mut Ui, flight: &FlightLog, playhead: f64, calls: &mut Vec<Call>) {
+    let start = flight.timeline.t.first().copied().unwrap_or(0.0);
+    // The last event at or before the playhead
+    let current = flight
+        .events
+        .partition_point(|e| e.t <= playhead)
+        .checked_sub(1);
+    egui::ScrollArea::vertical().auto_shrink(false).show_rows(
+        ui,
+        ROW_HEIGHT,
+        flight.events.len(),
+        |ui, rows| {
+            for index in rows {
+                let event = &flight.events[index];
+                if row(ui, event, event.t - start, current == Some(index)) {
+                    calls.push(Call::new("playback_seek", json!({ "t": event.t })));
+                }
+            }
+        },
+    );
+}
+
+/// One event; true when clicked
+fn row(ui: &mut Ui, event: &Event, since_start: f64, current: bool) -> bool {
+    let size = Vec2::new(ui.available_width(), ROW_HEIGHT);
+    let (rect, response) = ui.allocate_exact_size(size, Sense::click());
+    let text = event.message.as_deref().unwrap_or(kind_label(event.kind));
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, text));
+    let painter = ui.painter();
+    let radius = CornerRadius::same(theme::CONTROL_RADIUS);
+    if current {
+        painter.rect_filled(rect, radius, theme::WASH_SELECTED);
+    }
+    if response.hovered() {
+        painter.rect_filled(rect, radius, theme::WASH);
+    }
+    let color = match event.severity {
+        Severity::Info => theme::INK_3,
+        Severity::Caution => theme::INK_2,
+        Severity::Warning => theme::WARNING,
+        Severity::Critical => theme::ERROR,
+    };
+    let y = rect.center().y;
+    painter.circle_filled(egui::pos2(rect.left() + 8.0, y), 3.0, color);
+    painter.text(
+        egui::pos2(rect.left() + 20.0, y),
+        Align2::LEFT_CENTER,
+        crate::shell::clock(since_start),
+        theme::mono(12.0),
+        theme::INK_3,
+    );
+    let text_rect = rect
+        .with_min_x(rect.left() + 72.0)
+        .shrink2(Vec2::new(0.0, 2.0));
+    let galley = painter.layout(
+        text.to_owned(),
+        theme::body(13.0),
+        theme::INK,
+        text_rect.width(),
+    );
+    painter.with_clip_rect(text_rect).galley(
+        egui::pos2(text_rect.left(), y - 8.0),
+        galley,
+        theme::INK,
+    );
+    response
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
+        .on_hover_text(text)
+        .clicked()
+}
+
+fn kind_label(kind: EventKind) -> &'static str {
+    match kind {
+        EventKind::Tip => "Tip",
+        EventKind::Warning => "Warning",
+        EventKind::Photo => "Photo",
+        EventKind::VideoStart => "Video started",
+        EventKind::VideoStop => "Video stopped",
+        EventKind::Takeoff => "Takeoff",
+        EventKind::Landing => "Landing",
+        EventKind::LowBattery => "Low battery",
+        EventKind::CriticalBattery => "Critical battery",
+    }
+}

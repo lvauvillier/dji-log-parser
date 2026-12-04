@@ -1,0 +1,15 @@
+# Files and threads go through their services (`files.rs`, `jobs.rs`), and panels use the viewer's
+# own widgets. Each exception says why with `#[expect(..., reason = "...")]`.
+disallowed-methods = [
+    { path = "std::fs::read", reason = "files are read in files.rs" },
+    { path = "std::fs::read_to_string", reason = "files are read in files.rs" },
+    { path = "std::fs::write", reason = "files are written in files.rs" },
+    { path = "std::thread::spawn", reason = "work runs through jobs.rs" },
+    { path = "std::thread::Builder::spawn", reason = "work runs through jobs.rs" },
+    { path = "std::process::Command::new", reason = "the viewer starts no process" },
+    { path = "egui::Ui::button", reason = "use ui::widgets::button" },
+    { path = "egui::Ui::small_button", reason = "use ui::widgets::button" },
+]
+disallowed-types = [
+    { path = "std::fs::File", reason = "files are opened in files.rs" },
+]

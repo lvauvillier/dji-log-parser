@@ -1,0 +1,387 @@
+//! The frame of the app: the top bar, the inset content with the panels, the timeline at the
+//! bottom, and what floats over them (the drop target, the toasts).
+
+use egui::{
+    Align, Align2, Color32, CornerRadius, Frame, Layout, Margin, Order, Rect, Sense, Stroke,
+    StrokeKind, Ui, Vec2,
+};
+use flight_commands::Call;
+use flight_model::{FlightLog, Phase};
+use serde_json::json;
+
+use crate::app::ViewerApp;
+use crate::panels::Panels;
+use crate::theme;
+use crate::ui::icons::{self, Icon};
+use crate::ui::widgets::{self, Kind, Tone};
+
+/// Playback speeds offered in the timeline
+const SPEEDS: [(f64, &str); 5] = [
+    (0.5, "0.5×"),
+    (1.0, "1×"),
+    (2.0, "2×"),
+    (5.0, "5×"),
+    (10.0, "10×"),
+];
+
+pub fn ui(app: &mut ViewerApp, ui: &mut Ui) {
+    let chrome = Frame::new().fill(theme::CHROME);
+    egui::Panel::top("top_bar")
+        .frame(chrome.inner_margin(Margin::symmetric(theme::PANEL_GAP, 6)))
+        .show_separator_line(false)
+        .show(ui, |ui| top_bar(app, ui));
+    egui::Panel::bottom("timeline")
+        .frame(chrome.inner_margin(Margin::symmetric(theme::PANEL_GAP, 8)))
+        .show_separator_line(false)
+        .show(ui, |ui| timeline(app, ui));
+    egui::CentralPanel::no_frame()
+        .frame(chrome.inner_margin(Margin::symmetric(theme::PANEL_GAP, 0)))
+        .show(ui, |ui| {
+            Frame::new()
+                .fill(theme::BG)
+                .stroke(Stroke::new(1.0, theme::LINE))
+                .corner_radius(CornerRadius::same(theme::PANEL_RADIUS))
+                .inner_margin(1)
+                .show(ui, |ui| {
+                    ui.set_min_size(ui.available_size());
+                    if app.session.flight().is_some() {
+                        let mut calls = Vec::new();
+                        let mut panels = Panels {
+                            session: &app.session,
+                            calls: &mut calls,
+                        };
+                        app.tree.ui(&mut panels, ui);
+                        for call in calls {
+                            app.dispatch(call);
+                        }
+                    } else {
+                        empty_state(app, ui);
+                    }
+                });
+        });
+    drop_target(ui);
+    toasts(app, ui);
+}
+
+fn top_bar(app: &mut ViewerApp, ui: &mut Ui) {
+    ui.horizontal(|ui| {
+        ui.set_height(theme::CONTROL_HEIGHT);
+        if widgets::icon_button(ui, Icon::Open, "Open a flight log (⌘O)").clicked() {
+            app.pick();
+        }
+        if let Some(flight) = app.session.flight() {
+            ui.add_space(4.0);
+            ui.label(
+                egui::RichText::new(title(flight))
+                    .font(theme::semibold(14.0))
+                    .color(theme::INK),
+            );
+            if let Some(start) = flight.summary.start {
+                ui.label(
+                    egui::RichText::new(start.format("%Y-%m-%d %H:%M UTC").to_string())
+                        .color(theme::INK_3),
+                );
+            }
+            if flight.summary.warnings > 0 {
+                let text = format!("{} warnings", flight.summary.warnings);
+                widgets::badge(ui, &text, Tone::Warning);
+            }
+        }
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            if let Some(activity) = &app.activity {
+                // A throttled indicator: egui's spinner would repaint every frame
+                let time = ui.input(|i| i.time);
+                let dots = ".".repeat((time * 3.0) as usize % 3 + 1);
+                ui.label(
+                    egui::RichText::new(format!("{activity}{dots:<3}"))
+                        .font(theme::mono(12.0))
+                        .color(theme::INK_3),
+                );
+                ui.ctx().request_repaint_after_secs(1.0 / 3.0);
+            }
+        });
+    });
+}
+
+/// The aircraft's name, else its model
+fn title(flight: &FlightLog) -> String {
+    let aircraft = &flight.meta.aircraft;
+    aircraft
+        .name
+        .clone()
+        .or_else(|| aircraft.model.clone())
+        .unwrap_or_else(|| "Flight".to_owned())
+}
+
+fn empty_state(app: &mut ViewerApp, ui: &mut Ui) {
+    let rect = ui.available_rect_before_wrap();
+    let painter = ui.painter();
+    let center = rect.center();
+    icons::paint(
+        painter,
+        Rect::from_center_size(center - Vec2::new(0.0, 70.0), Vec2::splat(48.0)),
+        Icon::Aircraft,
+        theme::INK_4,
+    );
+    painter.text(
+        center - Vec2::new(0.0, 20.0),
+        Align2::CENTER_CENTER,
+        "Open a flight log",
+        theme::semibold(20.0),
+        theme::INK,
+    );
+    painter.text(
+        center + Vec2::new(0.0, 8.0),
+        Align2::CENTER_CENTER,
+        "Drop a DJI flight record (.txt) here, or choose one.",
+        theme::body(14.0),
+        theme::INK_3,
+    );
+    let button = Rect::from_center_size(
+        center + Vec2::new(0.0, 52.0),
+        Vec2::new(160.0, theme::CONTROL_HEIGHT),
+    );
+    let mut child = ui.new_child(
+        egui::UiBuilder::new()
+            .max_rect(button)
+            .layout(Layout::top_down(Align::Center)),
+    );
+    child.add_enabled_ui(!app.is_busy(), |ui| {
+        if widgets::button(ui, Kind::Primary, Some(Icon::Open), "Choose a file").clicked() {
+            app.pick();
+        }
+    });
+}
+
+fn timeline(app: &mut ViewerApp, ui: &mut Ui) {
+    let flight = app.session.flight().cloned();
+    let mut calls = Vec::new();
+    ui.add_enabled_ui(flight.is_some(), |ui| {
+        ui.horizontal(|ui| {
+            ui.set_height(theme::CONTROL_HEIGHT);
+            if widgets::icon_button(ui, Icon::Previous, "Previous event").clicked() {
+                calls.push(Call::new(
+                    "playback_step_event",
+                    json!({ "direction": "previous" }),
+                ));
+            }
+            let (icon, tip, id) = if app.session.is_playing() {
+                (Icon::Pause, "Pause (Space)", "playback_pause")
+            } else {
+                (Icon::Play, "Play (Space)", "playback_play")
+            };
+            if widgets::icon_button(ui, icon, tip).clicked() {
+                calls.push(Call::new(id, json!({})));
+            }
+            if widgets::icon_button(ui, Icon::Next, "Next event").clicked() {
+                calls.push(Call::new(
+                    "playback_step_event",
+                    json!({ "direction": "next" }),
+                ));
+            }
+
+            let (start, end) = flight
+                .as_deref()
+                .map_or((0.0, 0.0), |f| (first(f), last(f)));
+            let clock = format!(
+                "{} / {}",
+                clock(app.session.playhead() - start),
+                clock(end - start)
+            );
+            ui.label(
+                egui::RichText::new(clock)
+                    .font(theme::mono(13.0))
+                    .color(theme::INK_2),
+            );
+
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                let labels = SPEEDS.map(|(_, label)| label);
+                let selected = SPEEDS
+                    .iter()
+                    .position(|(speed, _)| (speed - app.session.speed()).abs() < 1e-9)
+                    .unwrap_or(1);
+                if let Some(index) = widgets::segmented(ui, &labels, selected) {
+                    calls.push(Call::new(
+                        "playback_set_speed",
+                        json!({ "speed": SPEEDS[index].0 }),
+                    ));
+                }
+                ui.add_space(8.0);
+                if let Some(t) = scrubber(ui, flight.as_deref(), app.session.playhead()) {
+                    calls.push(Call::new("playback_seek", json!({ "t": t })));
+                }
+            });
+        });
+    });
+    for call in calls {
+        app.dispatch(call);
+    }
+}
+
+/// The time bar: flight phases, events and the playhead. Returns the time clicked or dragged to.
+fn scrubber(ui: &mut Ui, flight: Option<&FlightLog>, playhead: f64) -> Option<f64> {
+    let size = Vec2::new(ui.available_width(), theme::CONTROL_HEIGHT);
+    let (rect, response) = ui.allocate_exact_size(size, Sense::click_and_drag());
+    response
+        .widget_info(|| egui::WidgetInfo::labeled(egui::Role::Slider, ui.is_enabled(), "Playhead"));
+    let bar = Rect::from_center_size(rect.center(), Vec2::new(rect.width(), 8.0));
+    let painter = ui.painter();
+    let radius = CornerRadius::same(theme::CONTROL_RADIUS);
+    painter.rect_filled(bar, radius, theme::SUNKEN);
+    let flight = flight?;
+    let (start, end) = (first(flight), last(flight));
+    if end <= start {
+        return None;
+    }
+    let x = |t: f64| bar.left() + ((t - start) / (end - start)) as f32 * bar.width();
+
+    for (range, phase) in &flight.phases {
+        let color = match phase {
+            Phase::Ground => continue,
+            Phase::Flight => theme::WASH_HOVER,
+            Phase::ReturnHome => theme::WARNING.gamma_multiply(0.35),
+        };
+        let span = Rect::from_x_y_ranges(x(range.start)..=x(range.end), bar.y_range());
+        painter.rect_filled(span, radius, color);
+    }
+    for event in &flight.events {
+        let color = match event.severity {
+            flight_model::Severity::Info => theme::INK_4,
+            flight_model::Severity::Caution => theme::INK_2,
+            flight_model::Severity::Warning => theme::WARNING,
+            flight_model::Severity::Critical => theme::ERROR,
+        };
+        let ex = x(event.t);
+        painter.line_segment(
+            [egui::pos2(ex, bar.top() - 4.0), egui::pos2(ex, bar.top())],
+            Stroke::new(1.0, color),
+        );
+    }
+    let px = x(playhead);
+    painter.rect_filled(
+        Rect::from_x_y_ranges(bar.left()..=px, bar.y_range()),
+        radius,
+        theme::ACCENT.gamma_multiply(0.35),
+    );
+    painter.line_segment(
+        [
+            egui::pos2(px, rect.top() + 3.0),
+            egui::pos2(px, rect.bottom() - 3.0),
+        ],
+        Stroke::new(2.0, theme::ACCENT),
+    );
+    painter.circle_filled(egui::pos2(px, bar.center().y), 5.0, theme::INK);
+
+    let response = response.on_hover_cursor(egui::CursorIcon::PointingHand);
+    if response.is_pointer_button_down_on() || response.clicked() {
+        let pointer = response.interact_pointer_pos()?;
+        let fraction = ((pointer.x - bar.left()) / bar.width()).clamp(0.0, 1.0);
+        return Some(start + f64::from(fraction) * (end - start));
+    }
+    None
+}
+
+fn first(flight: &FlightLog) -> f64 {
+    flight.timeline.t.first().copied().unwrap_or(0.0)
+}
+
+fn last(flight: &FlightLog) -> f64 {
+    flight.timeline.t.last().copied().unwrap_or(0.0)
+}
+
+/// `m:ss`, or `h:mm:ss` past an hour
+pub fn clock(seconds: f64) -> String {
+    let total = seconds.max(0.0).round() as u64;
+    let (h, m, s) = (total / 3600, total / 60 % 60, total % 60);
+    if h > 0 {
+        format!("{h}:{m:02}:{s:02}")
+    } else {
+        format!("{m}:{s:02}")
+    }
+}
+
+/// While files are dragged over the window
+fn drop_target(ui: &Ui) {
+    let ctx = ui.ctx();
+    if ctx.input(|i| i.raw.hovered_files.is_empty()) {
+        return;
+    }
+    let screen = ctx.content_rect();
+    let painter = ctx.layer_painter(egui::LayerId::new(
+        Order::Foreground,
+        egui::Id::unique("drop_target"),
+    ));
+    painter.rect_filled(screen, 0, Color32::from_black_alpha(170));
+    painter.rect_stroke(
+        screen.shrink(16.0),
+        CornerRadius::same(theme::PANEL_RADIUS),
+        Stroke::new(2.0, theme::ACCENT),
+        StrokeKind::Inside,
+    );
+    painter.text(
+        screen.center(),
+        Align2::CENTER_CENTER,
+        "Drop to open the flight",
+        theme::body(20.0),
+        theme::INK,
+    );
+}
+
+fn toasts(app: &mut ViewerApp, ui: &Ui) {
+    if app.toasts.is_empty() {
+        return;
+    }
+    let mut closed = None;
+    egui::Area::new(egui::Id::unique("toasts"))
+        .anchor(Align2::RIGHT_BOTTOM, Vec2::new(-16.0, -64.0))
+        .order(Order::Foreground)
+        .show(ui.ctx(), |ui| {
+            for (index, toast) in app.toasts.iter().enumerate() {
+                Frame::new()
+                    .fill(theme::PANEL)
+                    .stroke(Stroke::new(1.0, theme::LINE))
+                    .corner_radius(CornerRadius::same(theme::CONTROL_RADIUS))
+                    .shadow(theme::SHADOW)
+                    .inner_margin(Margin::symmetric(12, 8))
+                    .show(ui, |ui| {
+                        ui.set_max_width(360.0);
+                        ui.horizontal(|ui| {
+                            let color = match toast.tone {
+                                Tone::Error => theme::ERROR,
+                                Tone::Warning => theme::WARNING,
+                                Tone::Accent => theme::ACCENT,
+                                Tone::Neutral => theme::INK_3,
+                            };
+                            let (dot, _) = ui.allocate_exact_size(Vec2::splat(8.0), Sense::hover());
+                            ui.painter().circle_filled(dot.center(), 4.0, color);
+                            ui.add(
+                                egui::Label::new(
+                                    egui::RichText::new(&toast.message).color(theme::INK),
+                                )
+                                .wrap(),
+                            );
+                            if widgets::icon_button(ui, Icon::Close, "Dismiss").clicked() {
+                                closed = Some(index);
+                            }
+                        });
+                    });
+                ui.add_space(8.0);
+            }
+        });
+    if let Some(index) = closed {
+        app.toasts.remove(index);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::clock;
+
+    #[test]
+    fn clock_reads_minutes_then_hours() {
+        assert_eq!(clock(0.0), "0:00");
+        assert_eq!(clock(65.4), "1:05");
+        assert_eq!(clock(3725.0), "1:02:05");
+        assert_eq!(clock(-3.0), "0:00");
+    }
+}
