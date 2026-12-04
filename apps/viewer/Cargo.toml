@@ -16,6 +16,7 @@ path = "src/main.rs"
 eframe.workspace = true
 egui.workspace = true
 egui_tiles.workspace = true
+egui_plot.workspace = true
 flight-commands.workspace = true
 flight-model.workspace = true
 flight-store.workspace = true

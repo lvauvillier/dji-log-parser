@@ -9,8 +9,10 @@ use crate::theme;
 use crate::ui::icons::Icon;
 use crate::ui::widgets;
 
+pub mod charts;
 mod events;
 pub mod map;
+mod pyramid;
 mod telemetry;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -54,7 +56,7 @@ pub fn default_layout() -> egui_tiles::Tree<Pane> {
     if let Some(egui_tiles::Tile::Container(egui_tiles::Container::Linear(linear))) =
         tiles.get_mut(left)
     {
-        linear.shares.set_share(map, 2.0);
+        linear.shares.set_share(map, 1.6);
         linear.shares.set_share(charts, 1.0);
     }
     if let Some(egui_tiles::Tile::Container(egui_tiles::Container::Linear(linear))) =
@@ -70,6 +72,7 @@ pub fn default_layout() -> egui_tiles::Tree<Pane> {
 pub struct Panels<'a> {
     pub session: &'a Session,
     pub map: &'a mut map::MapView,
+    pub charts: &'a mut charts::ChartsView,
     /// Commands the panels ask for, run once the frame is drawn
     pub calls: &'a mut Vec<Call>,
 }
@@ -80,9 +83,18 @@ impl Behavior<Pane> for Panels<'_> {
             map::ui(ui, self.map, self.session, self.calls);
             return UiResponse::None;
         }
-        egui::Frame::new().inner_margin(12).show(ui, |ui| {
+        // The charts start closer to the tabs: the space between their strips sets their rhythm
+        let margin = match pane {
+            Pane::Charts => egui::Margin {
+                top: 4,
+                ..egui::Margin::same(12)
+            },
+            _ => egui::Margin::same(12),
+        };
+        egui::Frame::new().inner_margin(margin).show(ui, |ui| {
             ui.set_min_size(ui.available_size());
             match (pane, self.session.flight()) {
+                (Pane::Charts, Some(_)) => charts::ui(ui, self.charts, self.session, self.calls),
                 (Pane::Telemetry, Some(flight)) => telemetry::ui(ui, flight, self.session),
                 (Pane::Events, Some(flight)) => {
                     events::ui(ui, flight, self.session.playhead(), self.calls)

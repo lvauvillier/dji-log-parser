@@ -1895,6 +1895,7 @@ version = "0.1.0"
 dependencies = [
  "eframe",
  "egui",
+ "egui_plot",
  "egui_tiles",
  "flight-commands",
  "flight-model",
@@ -2087,6 +2088,18 @@ dependencies = [
  "log",
  "profiling",
  "winit",
+]
+
+[[package]]
+name = "egui_plot"
+version = "0.39.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dfd476159949f36461b3dd761c0c290413f9b13027c2f342e133eb6c64016c8f"
+dependencies = [
+ "ahash",
+ "egui",
+ "emath 0.38.0",
+ "nohash-hasher",
 ]
 
 [[package]]

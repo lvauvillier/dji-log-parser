@@ -8,6 +8,7 @@ use serde_json::json;
 
 use crate::jobs::{Ended, Jobs};
 use crate::key::{self, Key};
+use crate::panels::charts::ChartsView;
 use crate::panels::map::MapView;
 use crate::panels::{self, Pane};
 use crate::settings::{Action, KeyState, Settings};
@@ -45,6 +46,7 @@ pub struct ViewerApp {
     pub session: Session,
     pub tree: egui_tiles::Tree<Pane>,
     pub map: MapView,
+    pub charts: ChartsView,
     pub toasts: Vec<Toast>,
     /// What runs now, shown in the top bar
     pub activity: Option<String>,
@@ -76,6 +78,7 @@ impl ViewerApp {
             session: Session::new(backend.clone()),
             tree: panels::default_layout(),
             map: MapView::new(&cc.egui_ctx),
+            charts: ChartsView::default(),
             toasts: Vec::new(),
             activity: None,
             key: KeyState::Loading,

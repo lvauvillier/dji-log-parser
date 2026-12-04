@@ -49,6 +49,7 @@ pub fn ui(app: &mut ViewerApp, ui: &mut Ui) {
                         let mut panels = Panels {
                             session: &app.session,
                             map: &mut app.map,
+                            charts: &mut app.charts,
                             calls: &mut calls,
                         };
                         app.tree.ui(&mut panels, ui);
@@ -271,16 +272,19 @@ fn scrubber(ui: &mut Ui, flight: Option<&FlightLog>, playhead: f64) -> Option<f6
         radius,
         theme::ACCENT.gamma_multiply(0.35),
     );
-    painter.line_segment(
-        [
-            egui::pos2(px, rect.top() + 3.0),
-            egui::pos2(px, rect.bottom() - 3.0),
-        ],
-        Stroke::new(2.0, theme::ACCENT),
+    painter.circle(
+        egui::pos2(px, bar.center().y),
+        6.0,
+        theme::INK,
+        Stroke::new(2.0, theme::CHROME),
     );
-    painter.circle_filled(egui::pos2(px, bar.center().y), 5.0, theme::INK);
 
-    let response = response.on_hover_cursor(egui::CursorIcon::PointingHand);
+    // The time moves sideways, as on the charts
+    let response = response.on_hover_cursor(egui::CursorIcon::ResizeHorizontal);
+    if response.dragged() {
+        // Kept while the drag goes beyond the bar
+        ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeHorizontal);
+    }
     if response.is_pointer_button_down_on() || response.clicked() {
         let pointer = response.interact_pointer_pos()?;
         let fraction = ((pointer.x - bar.left()) / bar.width()).clamp(0.0, 1.0);
