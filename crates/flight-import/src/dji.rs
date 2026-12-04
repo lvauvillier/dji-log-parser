@@ -106,8 +106,13 @@ fn timeline(frames: &[Frame], details: &Details) -> Timeline {
 /// Before the GNSS fix, the position is 0 or out of range
 fn has_position(frame: &Frame) -> bool {
     let (latitude, longitude) = (frame.osd.latitude, frame.osd.longitude);
-    (latitude != 0.0 || longitude != 0.0) && latitude.abs() <= 90.0 && longitude.abs() <= 180.0
+    // Before a fix, some aircraft write values a hair from 0 (1e-7°), not exactly 0
+    let null_island = latitude.abs() < NO_POSITION && longitude.abs() < NO_POSITION;
+    !null_island && latitude.abs() <= 90.0 && longitude.abs() <= 180.0
 }
+
+/// Degrees from 0 under which a latitude and longitude both mean no position: about 10 cm
+const NO_POSITION: f64 = 1e-6;
 
 /// Battery values are known once a battery record was read: its voltage isn't 0 anymore
 fn has_battery(frame: &Frame) -> bool {
@@ -658,6 +663,10 @@ mod tests {
         let latitude =
             &series(&[frame(0.0, 0.0, 0.0, None), frame(1.0, 2.0, 0.1, None)])[&Channel::Latitude];
         assert!(latitude.get(0).is_nan() && latitude.get(1) == 1.0);
+        // Nor with values a hair from 0
+        let latitude = &series(&[frame(-1e-7, 1e-8, 0.0, None), frame(1.0, 2.0, 0.1, None)])
+            [&Channel::Latitude];
+        assert!(latitude.get(0).is_nan());
     }
 
     #[test]

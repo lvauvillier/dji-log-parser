@@ -10,6 +10,7 @@ use crate::ui::icons::Icon;
 use crate::ui::widgets;
 
 mod events;
+pub mod map;
 mod telemetry;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -68,12 +69,17 @@ pub fn default_layout() -> egui_tiles::Tree<Pane> {
 /// What panels see while they draw
 pub struct Panels<'a> {
     pub session: &'a Session,
+    pub map: &'a mut map::MapView,
     /// Commands the panels ask for, run once the frame is drawn
     pub calls: &'a mut Vec<Call>,
 }
 
 impl Behavior<Pane> for Panels<'_> {
     fn pane_ui(&mut self, ui: &mut Ui, _tile_id: TileId, pane: &mut Pane) -> UiResponse {
+        if *pane == Pane::Map && self.session.flight().is_some() {
+            map::ui(ui, self.map, self.session, self.calls);
+            return UiResponse::None;
+        }
         egui::Frame::new().inner_margin(12).show(ui, |ui| {
             ui.set_min_size(ui.available_size());
             match (pane, self.session.flight()) {

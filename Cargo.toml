@@ -55,6 +55,7 @@ csv = "1.4"
 eframe = { version = "0.38", default-features = false, features = ["accesskit", "clipboard", "default_fonts", "links", "web_screen_reader", "wgpu", "wayland", "x11"] }
 egui = "0.38"
 egui_tiles = "0.19"
+walkers = "0.68"
 geojson = "1.0"
 img-parts = "0.4"
 insta = "1.49"

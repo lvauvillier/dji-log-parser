@@ -8,6 +8,7 @@ use serde_json::json;
 
 use crate::jobs::{Ended, Jobs};
 use crate::key::{self, Key};
+use crate::panels::map::MapView;
 use crate::panels::{self, Pane};
 use crate::settings::{Action, KeyState, Settings};
 use crate::ui::widgets::Tone;
@@ -43,6 +44,7 @@ pub struct Toast {
 pub struct ViewerApp {
     pub session: Session,
     pub tree: egui_tiles::Tree<Pane>,
+    pub map: MapView,
     pub toasts: Vec<Toast>,
     /// What runs now, shown in the top bar
     pub activity: Option<String>,
@@ -62,6 +64,8 @@ pub struct ViewerApp {
 impl ViewerApp {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
         theme::apply(&cc.egui_ctx);
+        // The vector map draws with wgpu, which eframe always uses here
+        walkers::install_renderer(cc.wgpu_render_state.as_ref());
         // The page has one thread: the backend is shared without being Send there
         #[cfg_attr(
             target_arch = "wasm32",
@@ -71,6 +75,7 @@ impl ViewerApp {
         let mut app = ViewerApp {
             session: Session::new(backend.clone()),
             tree: panels::default_layout(),
+            map: MapView::new(&cc.egui_ctx),
             toasts: Vec::new(),
             activity: None,
             key: KeyState::Loading,
@@ -318,9 +323,10 @@ impl ViewerApp {
         if screenshot.taken {
             return;
         }
-        // Waits until the jobs end, then for the layout and the animations to settle
+        // Waits until the jobs end and the map's tiles are drawn, then for the layout and the
+        // animations to settle
         let now = ctx.input(|i| i.time);
-        if self.jobs.is_busy() {
+        if self.jobs.is_busy() || self.map.is_loading() {
             screenshot.settled_since = None;
             return;
         }

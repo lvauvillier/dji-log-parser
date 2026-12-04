@@ -122,9 +122,9 @@ expression: digest(& import(stringify! (v11_mavic2)))
   "summary": {
     "air_time": 23.1,
     "area": {
-      "east": 0.00000001861722142223684,
+      "east": -65.79771747043118,
       "north": 18.072239174873562,
-      "south": -0.00000005533335910890997,
+      "south": 18.072205343991573,
       "west": -65.7977322491125
     },
     "charge_used": 1.0,
@@ -140,8 +140,8 @@ expression: digest(& import(stringify! (v11_mavic2)))
     "photos": 0,
     "start": "2019-02-27T20:36:24.473Z",
     "takeoff_position": [
-      -0.0000000060888658802933296,
-      0.0000000007895701838471169
+      18.072205783374383,
+      -65.79772031948428
     ],
     "takeoffs": 1,
     "videos": 0,

@@ -48,6 +48,7 @@ pub fn ui(app: &mut ViewerApp, ui: &mut Ui) {
                         let mut calls = Vec::new();
                         let mut panels = Panels {
                             session: &app.session,
+                            map: &mut app.map,
                             calls: &mut calls,
                         };
                         app.tree.ui(&mut panels, ui);

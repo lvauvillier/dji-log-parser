@@ -109,6 +109,33 @@ pub fn icon_button(ui: &mut Ui, icon: Icon, tooltip: &str) -> Response {
         .on_hover_text(tooltip)
 }
 
+/// An icon button that stays lit while on
+pub fn toggle_icon(ui: &mut Ui, icon: Icon, tooltip: &str, on: bool) -> Response {
+    let size = Vec2::splat(theme::CONTROL_HEIGHT - 4.0);
+    let (rect, response) = ui.allocate_exact_size(size, Sense::click());
+    let enabled = ui.is_enabled();
+    response.widget_info(|| WidgetInfo::selected(Role::CheckBox, enabled, on, tooltip));
+    if ui.is_rect_visible(rect) {
+        let painter = ui.painter();
+        let radius = CornerRadius::same(theme::CONTROL_RADIUS);
+        if on {
+            painter.rect_filled(rect, radius, theme::CONTROLS);
+        } else if response.hovered() {
+            painter.rect_filled(rect, radius, theme::WASH_HOVER);
+        }
+        let ink = if on || response.hovered() {
+            theme::INK
+        } else {
+            theme::INK_3
+        };
+        let icon_rect = egui::Rect::from_center_size(rect.center(), Vec2::splat(theme::ICON_SIZE));
+        icons::paint(painter, icon_rect, icon, faded(ink, enabled));
+    }
+    response
+        .on_hover_cursor(CursorIcon::PointingHand)
+        .on_hover_text(tooltip)
+}
+
 /// One choice among a few, side by side. Returns the newly chosen index.
 pub fn segmented(ui: &mut Ui, options: &[&str], selected: usize) -> Option<usize> {
     let font = theme::mono(12.0);
@@ -224,7 +251,10 @@ pub fn value_readout(
     precision: usize,
     unit: &str,
 ) -> Response {
-    let text = value.map_or_else(|| "—".to_owned(), |v| number(v, precision));
+    // A missing value (NaN, a battery not read yet) shows as a dash
+    let text = value
+        .filter(|v| v.is_finite())
+        .map_or_else(|| "—".to_owned(), |v| number(v, precision));
     ui.vertical(|ui| {
         ui.spacing_mut().item_spacing.y = 2.0;
         ui.horizontal(|ui| {
