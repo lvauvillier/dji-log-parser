@@ -33,10 +33,12 @@ pub fn button(ui: &mut Ui, kind: Kind, icon: Option<Icon>, label: &str) -> Respo
     response.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, label));
 
     if ui.is_rect_visible(rect) {
-        let (fill, ink) = match kind {
-            Kind::Primary => (theme::INK, theme::CHROME),
-            Kind::Secondary => (theme::CONTROLS, theme::INK),
-            Kind::Quiet => (Color32::TRANSPARENT, theme::INK_2),
+        // Disabled, a button is drawn as a secondary one: egui already fades a disabled Ui, and
+        // the dark label of a primary button would vanish on its faded fill
+        let (fill, ink) = match (kind, enabled) {
+            (Kind::Primary, true) => (theme::INK, theme::CHROME),
+            (Kind::Primary | Kind::Secondary, _) => (theme::CONTROLS, theme::INK),
+            (Kind::Quiet, _) => (Color32::TRANSPARENT, theme::INK_2),
         };
         let painter = ui.painter();
         let radius = CornerRadius::same(theme::CONTROL_RADIUS);
@@ -57,7 +59,6 @@ pub fn button(ui: &mut Ui, kind: Kind, icon: Option<Icon>, label: &str) -> Respo
                 StrokeKind::Outside,
             );
         }
-        let ink = faded(ink, enabled);
         let mut x = rect.left() + 12.0;
         if let Some(icon) = icon {
             let icon_rect = egui::Rect::from_center_size(
