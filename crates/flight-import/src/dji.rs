@@ -583,6 +583,82 @@ mod tests {
         assert_eq!(DjiImporter.sniff("a.txt", b"short"), Confidence::No);
     }
 
+    fn frame(latitude: f64, longitude: f64, time: f64, date_time: Option<&str>) -> Frame {
+        let mut frame = Frame::default();
+        frame.osd.latitude = latitude;
+        frame.osd.longitude = longitude;
+        frame.osd.height = 2.25;
+        frame.home.altitude = 150.0;
+        frame.osd.altitude = 152.25;
+        frame.custom.time = time;
+        if let Some(date_time) = date_time {
+            frame.custom.date_time = date_time.parse().unwrap();
+        }
+        frame
+    }
+
+    fn date_times(frames: &[Frame], details: &Details) -> Vec<Option<String>> {
+        let timeline = timeline(frames, details);
+        timeline
+            .t
+            .iter()
+            .map(|t| timeline.date_time(*t).map(|d| d.to_rfc3339()))
+            .collect()
+    }
+
+    #[test]
+    fn frames_have_the_date_of_the_first_frame_moved_by_their_time() {
+        let frames = [
+            frame(0.0, 0.0, 0.0, None),
+            frame(48.8566, 2.3522, 0.1, Some("2024-09-08T12:54:46.150Z")),
+            // The date of the records can go back, not the time of the frames
+            frame(48.8567, 2.3524, 0.2, Some("2024-09-08T12:54:46.140Z")),
+        ];
+
+        let dates = date_times(&frames, &Details::default());
+
+        assert_eq!(
+            dates,
+            [
+                Some("2024-09-08T12:54:46.050+00:00".into()),
+                Some("2024-09-08T12:54:46.150+00:00".into()),
+                Some("2024-09-08T12:54:46.250+00:00".into()),
+            ]
+        );
+    }
+
+    #[test]
+    fn frames_without_date_take_the_start_time() {
+        let details = Details {
+            start_time: "2024-09-08T12:54:46Z".parse().unwrap(),
+            ..Details::default()
+        };
+        let frames = [frame(48.8566, 2.3522, 1.5, None)];
+
+        assert_eq!(
+            date_times(&frames, &details),
+            [Some("2024-09-08T12:54:47.500+00:00".into())]
+        );
+        assert_eq!(date_times(&frames, &Details::default()), [None]);
+    }
+
+    #[test]
+    fn frames_before_the_home_point_take_its_first_altitude() {
+        let mut before_home = frame(48.8566, 2.3522, 0.0, None);
+        before_home.home.altitude = 0.0;
+        before_home.osd.altitude = before_home.osd.height;
+        let frames = [before_home, frame(48.8566, 2.3522, 0.1, None)];
+
+        let channels = series(&frames);
+
+        let altitude = &channels[&Channel::AltitudeMsl];
+        assert!(altitude.iter().all(|a| a == 152.25));
+        // Without position, the latitude is missing
+        let latitude =
+            &series(&[frame(0.0, 0.0, 0.0, None), frame(1.0, 2.0, 0.1, None)])[&Channel::Latitude];
+        assert!(latitude.get(0).is_nan() && latitude.get(1) == 1.0);
+    }
+
     #[test]
     fn yaw_is_brought_into_0_360() {
         assert_eq!(yaw(-90.0), 270.0);

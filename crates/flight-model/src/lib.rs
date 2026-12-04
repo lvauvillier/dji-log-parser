@@ -52,6 +52,19 @@ pub struct FlightData {
     pub events: Vec<Event>,
 }
 
+/// A position of the flight
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+pub struct TrackPoint {
+    /// Index of the frame
+    pub frame: usize,
+    /// Seconds since the first frame
+    pub t: f64,
+    pub latitude: f64,
+    pub longitude: f64,
+    /// Meters above sea level, when known
+    pub altitude: Option<f64>,
+}
+
 /// Which events to look for
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EventFilter {
@@ -196,6 +209,29 @@ impl FlightLog {
         self.events[..end].iter().rev().find(|e| filter.matches(e))
     }
 
+    /// The positions of the flight: the frames without position are left out
+    pub fn track(&self) -> Vec<TrackPoint> {
+        let (Some(latitude), Some(longitude)) = (
+            self.series(Channel::Latitude),
+            self.series(Channel::Longitude),
+        ) else {
+            return Vec::new();
+        };
+        let altitude = self.series(Channel::AltitudeMsl);
+        (0..self.timeline.len())
+            .filter_map(|frame| {
+                let (lat, lon) = (latitude.get(frame), longitude.get(frame));
+                (!lat.is_nan() && !lon.is_nan()).then(|| TrackPoint {
+                    frame,
+                    t: self.timeline.t[frame],
+                    latitude: lat,
+                    longitude: lon,
+                    altitude: altitude.map(|a| a.get(frame)).filter(|a| !a.is_nan()),
+                })
+            })
+            .collect()
+    }
+
     /// The phase at a time
     pub fn phase_at(&self, t: f64) -> Option<Phase> {
         self.phases
@@ -332,6 +368,16 @@ mod tests {
         let log = flight();
         let [lat, _] = log.summary.takeoff_position.unwrap();
         assert!((lat - (48.0 + 100.0 * 1e-6)).abs() < 1e-9);
+    }
+
+    #[test]
+    fn track_leaves_out_the_frames_without_position() {
+        let log = flight();
+        let track = log.track();
+        assert_eq!(track.len(), 595);
+        assert_eq!(track[0].frame, 5);
+        assert_eq!(track[0].t, 0.5);
+        assert_eq!(track[0].altitude, None);
     }
 
     #[test]

@@ -1,11 +1,11 @@
 use dji_log_parser::frame::Frame;
 use dji_log_parser::record::Record;
 use dji_log_parser::DJILog;
+use flight_model::FlightLog;
 use kml::types::{AltitudeMode, Coord, Geometry, LineString, Placemark};
 use kml::{Kml, KmlDocument, KmlVersion, KmlWriter};
 use std::collections::HashMap;
 
-use super::track::track_points;
 use crate::{write_file, Cli, ExportResult, Exporter};
 
 pub struct KmlExporter;
@@ -15,16 +15,18 @@ impl Exporter for KmlExporter {
         &self,
         parser: &DJILog,
         _records: &[Record],
-        frames: &[Frame],
+        _frames: &[Frame],
+        flight: &FlightLog,
         args: &Cli,
     ) -> ExportResult {
         if let Some(kml_path) = &args.kml {
-            let coords = track_points(frames, &parser.details)
+            let coords = flight
+                .track()
                 .iter()
                 .map(|point| Coord {
-                    x: point.frame.osd.longitude,
-                    y: point.frame.osd.latitude,
-                    z: Some(f64::from(point.altitude)),
+                    x: point.longitude,
+                    y: point.latitude,
+                    z: Some(point.altitude.unwrap_or(0.0)),
                 })
                 .collect();
 

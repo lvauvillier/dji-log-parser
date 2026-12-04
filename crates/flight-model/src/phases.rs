@@ -105,7 +105,10 @@ pub(crate) fn phases(
     for i in 1..=frames {
         if i == frames || per_frame[i] != per_frame[start] {
             let end = timeline.t[i.min(frames - 1)];
-            phases.push((timeline.t[start]..end, per_frame[start]));
+            // A landing on the last frame leaves a phase of no time
+            if end > timeline.t[start] || phases.is_empty() {
+                phases.push((timeline.t[start]..end, per_frame[start]));
+            }
             start = i;
         }
     }

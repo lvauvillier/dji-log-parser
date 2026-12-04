@@ -8,6 +8,7 @@ use exporters::{
     CSVExporter, GeoJsonExporter, GpxExporter, ImageExporter, JsonExporter, KmlExporter,
     RrdExporter,
 };
+use flight_model::FlightLog;
 use std::error::Error;
 use std::fs;
 use std::process::ExitCode;
@@ -107,6 +108,7 @@ pub(crate) trait Exporter {
         parser: &DJILog,
         records: &[Record],
         frames: &[Frame],
+        flight: &FlightLog,
         args: &Cli,
     ) -> ExportResult;
 }
@@ -150,6 +152,7 @@ fn run(args: Cli) -> Result<(), Box<dyn Error>> {
 
     // Built from the records above rather than with parser.frames(), which would parse the log again
     let frames = records_to_frames(&records, parser.details.clone());
+    let flight = flight_import::dji::flight_log(&parser, &frames);
 
     let exporters: Vec<Box<dyn Exporter>> = vec![
         Box::new(JsonExporter),
@@ -162,7 +165,7 @@ fn run(args: Cli) -> Result<(), Box<dyn Error>> {
     ];
 
     for exporter in exporters {
-        exporter.export(&parser, &records, &frames, &args)?;
+        exporter.export(&parser, &records, &frames, &flight, &args)?;
     }
     Ok(())
 }

@@ -52,8 +52,7 @@ expression: digest(& import(stringify! (v11_spark)))
   },
   "phases": [
     "Ground 0.0–5.5",
-    "Flight 5.5–304.1",
-    "Ground 304.1–304.1"
+    "Flight 5.5–304.1"
   ],
   "series": [
     "Latitude",

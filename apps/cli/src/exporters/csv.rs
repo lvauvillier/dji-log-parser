@@ -3,6 +3,7 @@ use dji_log_parser::frame::Frame;
 use dji_log_parser::frame::FrameDetails;
 use dji_log_parser::record::Record;
 use dji_log_parser::DJILog;
+use flight_model::FlightLog;
 use serde::Serialize;
 
 use crate::{Cli, ExportResult, Exporter};
@@ -22,6 +23,7 @@ impl Exporter for CSVExporter {
         parser: &DJILog,
         _records: &[Record],
         frames: &[Frame],
+        _flight: &FlightLog,
         args: &Cli,
     ) -> ExportResult {
         if let Some(csv_path) = &args.csv {

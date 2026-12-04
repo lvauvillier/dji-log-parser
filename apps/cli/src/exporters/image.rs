@@ -5,6 +5,7 @@ use dji_log_parser::record::Record;
 use dji_log_parser::DJILog;
 use exif::experimental::Writer;
 use exif::{Field, In, Rational, Tag, Value};
+use flight_model::FlightLog;
 use img_parts::jpeg::Jpeg;
 use img_parts::{Bytes, ImageEXIF};
 use std::fs::File;
@@ -28,6 +29,7 @@ impl Exporter for ImageExporter {
         parser: &DJILog,
         records: &[Record],
         frames: &[Frame],
+        _flight: &FlightLog,
         args: &Cli,
     ) -> ExportResult {
         // Get fallback GPS point from track in case of no GPS available on startup

@@ -1182,6 +1182,8 @@ dependencies = [
  "clap",
  "csv",
  "dji-log-parser",
+ "flight-import",
+ "flight-model",
  "geojson",
  "img-parts",
  "kamadak-exif",

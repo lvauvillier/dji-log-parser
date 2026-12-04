@@ -52,8 +52,7 @@ expression: digest(& import(stringify! (v14_mini4pro)))
   },
   "phases": [
     "Ground 0.0–2.2",
-    "Flight 2.2–108.1",
-    "Ground 108.1–108.1"
+    "Flight 2.2–108.1"
   ],
   "series": [
     "Latitude",

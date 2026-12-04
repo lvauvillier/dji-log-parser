@@ -52,8 +52,7 @@ expression: digest(& import(stringify! (v11_mavic2enterprise)))
   },
   "phases": [
     "Ground 0.0–6.8",
-    "Flight 6.8–205.2",
-    "Ground 205.2–205.2"
+    "Flight 6.8–205.2"
   ],
   "series": [
     "Latitude",

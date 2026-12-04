@@ -3,9 +3,9 @@ use dji_log_parser::frame::Frame;
 use dji_log_parser::layout::details::Details;
 use dji_log_parser::record::Record;
 use dji_log_parser::DJILog;
+use flight_model::FlightLog;
 use geojson::{Feature, GeoJson, Geometry, GeometryValue, JsonObject, JsonValue, Position};
 
-use super::track::track_points;
 use crate::{write_file, Cli, ExportResult, Exporter};
 
 /// Track of the aircraft in a GeoJSON feature: a line of the positions with their altitude, the
@@ -18,25 +18,29 @@ impl Exporter for GeoJsonExporter {
         &self,
         parser: &DJILog,
         _records: &[Record],
-        frames: &[Frame],
+        _frames: &[Frame],
+        flight: &FlightLog,
         args: &Cli,
     ) -> ExportResult {
         if let Some(geojson_path) = &args.geojson {
-            let geojson = geojson(frames, &parser.details)?;
+            let geojson = geojson(flight, &parser.details)?;
             write_file(geojson_path, geojson.to_string().as_bytes())?;
         }
         Ok(())
     }
 }
 
-fn geojson(frames: &[Frame], details: &Details) -> Result<GeoJson, serde_json::Error> {
-    let points = track_points(frames, details);
+fn geojson(flight: &FlightLog, details: &Details) -> Result<GeoJson, serde_json::Error> {
+    let points = flight.track();
 
     let coordinates: Vec<Position> = points
         .iter()
         .map(|point| {
-            let osd = &point.frame.osd;
-            Position::from([osd.longitude, osd.latitude, f64::from(point.altitude)])
+            Position::from([
+                point.longitude,
+                point.latitude,
+                point.altitude.unwrap_or(0.0),
+            ])
         })
         .collect();
     // A line has two positions at least
@@ -81,8 +85,9 @@ fn geojson(frames: &[Frame], details: &Details) -> Result<GeoJson, serde_json::E
     let coord_times: Option<Vec<JsonValue>> = points
         .iter()
         .map(|point| {
-            point
-                .date_time
+            flight
+                .timeline
+                .date_time(point.t)
                 .map(|time| time.to_rfc3339_opts(SecondsFormat::Millis, true).into())
         })
         .collect();
@@ -109,23 +114,26 @@ fn number(value: f64) -> JsonValue {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::exporters::track::tests::frame;
+    use crate::exporters::tests::flight;
     use dji_log_parser::layout::details::ProductType;
 
     #[test]
     fn line_of_the_positions_with_their_times() {
-        let frames = [
-            frame(0.0, 0.0, 0.0, None),
-            frame(48.8566, 2.3522, 0.1, Some("2024-09-08T12:54:46.150Z")),
-            frame(48.8567, 2.3524, 0.2, None),
-        ];
+        let flight = flight(
+            &[
+                (0.0, 0.0, 0.0),
+                (48.8566, 2.3522, 0.1),
+                (48.8567, 2.3524, 0.2),
+            ],
+            Some("2024-09-08T12:54:46.050Z"),
+        );
         let details = Details {
             start_time: "2024-09-08T12:54:46Z".parse().unwrap(),
             product_type: ProductType::Mini4Pro,
             ..Details::default()
         };
 
-        let GeoJson::Feature(feature) = geojson(&frames, &details).unwrap() else {
+        let GeoJson::Feature(feature) = geojson(&flight, &details).unwrap() else {
             panic!("not a feature");
         };
 
@@ -150,7 +158,7 @@ mod tests {
     #[test]
     fn no_line_without_two_positions() {
         let GeoJson::Feature(feature) =
-            geojson(&[frame(0.0, 0.0, 0.0, None)], &Details::default()).unwrap()
+            geojson(&flight(&[(0.0, 0.0, 0.0)], None), &Details::default()).unwrap()
         else {
             panic!("not a feature");
         };

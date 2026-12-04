@@ -52,8 +52,7 @@ expression: digest(& import(stringify! (v10_phantom4pro)))
   },
   "phases": [
     "Ground 0.0–26.5",
-    "Flight 26.5–75.8",
-    "Ground 75.8–75.8"
+    "Flight 26.5–75.8"
   ],
   "series": [
     "Latitude",

@@ -1,3 +1,4 @@
+use flight_model::FlightLog;
 use std::collections::BTreeMap;
 use std::fmt::Debug;
 
@@ -86,6 +87,7 @@ impl Exporter for RrdExporter {
         parser: &DJILog,
         records: &[Record],
         frames: &[Frame],
+        _flight: &FlightLog,
         args: &Cli,
     ) -> ExportResult {
         if let Some(path) = &args.rrd {

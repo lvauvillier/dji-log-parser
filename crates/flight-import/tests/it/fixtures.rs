@@ -52,7 +52,11 @@ macro_rules! fixture {
         $(
             #[test]
             fn $name() {
-                insta::assert_json_snapshot!(digest(&import(stringify!($name))));
+                // Sorted keys: serde_json keeps the insertion order when another crate of the
+                // build enables its `preserve_order` feature
+                insta::with_settings!({ sort_maps => true }, {
+                    insta::assert_json_snapshot!(digest(&import(stringify!($name))));
+                });
             }
         )*
     };

@@ -3,6 +3,7 @@ use dji_log_parser::frame::FrameDetails;
 use dji_log_parser::layout::details::Details;
 use dji_log_parser::record::Record;
 use dji_log_parser::DJILog;
+use flight_model::FlightLog;
 use serde::Serialize;
 
 use std::io::Write;
@@ -31,6 +32,7 @@ impl Exporter for JsonExporter {
         parser: &DJILog,
         records: &[Record],
         frames: &[Frame],
+        _flight: &FlightLog,
         args: &Cli,
     ) -> ExportResult {
         // Other exports without --output: the JSON would flood the terminal

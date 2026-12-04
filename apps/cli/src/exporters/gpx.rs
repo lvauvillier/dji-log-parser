@@ -1,14 +1,14 @@
+use flight_model::FlightLog;
 use std::fmt::Write;
 use std::path::Path;
 
 use chrono::SecondsFormat;
 use dji_log_parser::frame::Frame;
-use dji_log_parser::layout::details::Details;
 use dji_log_parser::record::Record;
 use dji_log_parser::DJILog;
 
-use super::track::track_points;
 use crate::{write_file, Cli, ExportResult, Exporter};
+use flight_model::{Axis, Channel};
 
 /// Track of the aircraft in GPX 1.1, with the date and time of each point, and its speed in the
 /// Garmin extension: read by the photo geotagging, video overlay and mapping tools
@@ -17,9 +17,10 @@ pub struct GpxExporter;
 impl Exporter for GpxExporter {
     fn export(
         &self,
-        parser: &DJILog,
+        _parser: &DJILog,
         _records: &[Record],
-        frames: &[Frame],
+        _frames: &[Frame],
+        flight: &FlightLog,
         args: &Cli,
     ) -> ExportResult {
         if let Some(gpx_path) = &args.gpx {
@@ -27,23 +28,26 @@ impl Exporter for GpxExporter {
                 .file_stem()
                 .map(|stem| stem.to_string_lossy().into_owned())
                 .unwrap_or_default();
-            write_file(gpx_path, gpx(frames, &parser.details, &name).as_bytes())?;
+            write_file(gpx_path, gpx(flight, &name).as_bytes())?;
         }
         Ok(())
     }
 }
 
-/// The GPX document of the frames with a position
-fn gpx(frames: &[Frame], details: &Details, name: &str) -> String {
+/// The GPX document of the positions of the flight
+fn gpx(flight: &FlightLog, name: &str) -> String {
+    let velocity = |axis| flight.series(Channel::Velocity(axis));
+    let (north, east) = (velocity(Axis::North), velocity(Axis::East));
     let mut points = String::new();
-    for point in track_points(frames, details) {
-        let osd = &point.frame.osd;
+    for point in flight.track() {
         let _ = write!(
             points,
             "      <trkpt lat=\"{:.7}\" lon=\"{:.7}\"><ele>{:.2}</ele>",
-            osd.latitude, osd.longitude, point.altitude
+            point.latitude,
+            point.longitude,
+            point.altitude.unwrap_or(0.0) as f32
         );
-        if let Some(time) = point.date_time {
+        if let Some(time) = flight.timeline.date_time(point.t) {
             let _ = write!(
                 points,
                 "<time>{}</time>",
@@ -51,11 +55,14 @@ fn gpx(frames: &[Frame], details: &Details, name: &str) -> String {
             );
         }
         // Speed over the ground, in the Garmin extension: GPX 1.1 has no speed
+        let speed = |series: Option<&flight_model::Series>| {
+            series.map_or(0.0, |series| series.get(point.frame) as f32)
+        };
         let _ = write!(
             points,
             "<extensions><gpxtpx:TrackPointExtension><gpxtpx:speed>{:.2}</gpxtpx:speed>\
              </gpxtpx:TrackPointExtension></extensions>",
-            osd.x_speed.hypot(osd.y_speed)
+            speed(north).hypot(speed(east))
         );
         points.push_str("</trkpt>\n");
     }
@@ -84,16 +91,16 @@ fn escape(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::exporters::track::tests::frame;
+    use crate::exporters::tests::flight;
 
     #[test]
     fn points_have_their_position_altitude_time_and_speed() {
-        let frames = [
-            frame(0.0, 0.0, 0.0, None),
-            frame(48.8566, 2.3522, 0.1, Some("2024-09-08T12:54:46.150Z")),
-        ];
+        let flight = flight(
+            &[(0.0, 0.0, 0.0), (48.8566, 2.3522, 0.1)],
+            Some("2024-09-08T12:54:46.050Z"),
+        );
 
-        let gpx = gpx(&frames, &Details::default(), "DJIFlightRecord_<1>");
+        let gpx = gpx(&flight, "DJIFlightRecord_<1>");
 
         assert!(gpx.contains("<name>DJIFlightRecord_&lt;1&gt;</name>"));
         assert_eq!(gpx.matches("<trkpt").count(), 1);
@@ -106,11 +113,7 @@ mod tests {
 
     #[test]
     fn points_have_no_time_without_date() {
-        let gpx = gpx(
-            &[frame(48.8566, 2.3522, 0.0, None)],
-            &Details::default(),
-            "log",
-        );
+        let gpx = gpx(&flight(&[(48.8566, 2.3522, 0.0)], None), "log");
         assert!(gpx.contains("<trkpt") && !gpx.contains("<time>"));
     }
 }
