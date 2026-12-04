@@ -1,0 +1,3 @@
+[alias]
+# Project tasks written in Rust: cargo xtask help
+xtask = "run --quiet --package xtask --"

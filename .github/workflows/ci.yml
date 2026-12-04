@@ -28,28 +28,42 @@ jobs:
       - run: cargo fmt --all --check
 
   clippy:
-    name: Clippy (${{ matrix.name }})
+    name: Clippy
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: native
-            args: --workspace --all-targets
-          # wasm-only code paths (keychain fetch, JS bindings) are only checked here
-          - name: wasm
-            target: wasm32-unknown-unknown
-            args: -p dji-log-parser -p dji-log-parser-js --all-targets --target wasm32-unknown-unknown
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
-          targets: ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
         with:
-          key: ${{ matrix.name }}
-      - run: cargo clippy ${{ matrix.args }} -- -D warnings
+          key: native
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+
+  # The crates that must run in the browser; wasm-only code paths (keychain fetch, JS bindings)
+  # are only checked here
+  wasm:
+    name: Clippy (wasm)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: wasm
+      - run: cargo xtask wasm
+
+  # Each crate depends only on lower layers, and nothing below the apps depends on egui
+  layers:
+    name: Layers
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo xtask layers
 
   test:
     name: Test (${{ matrix.os }})

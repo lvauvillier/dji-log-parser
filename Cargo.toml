@@ -6,6 +6,7 @@ members = [
     "crates/flight-model",
     "crates/flight-import",
     "apps/cli",
+    "xtask",
 ]
 
 [workspace.package]
