@@ -17,6 +17,7 @@ const LAYERS: &[(&str, Layer)] = &[
     ("flight-model", Layer::Core(0)),
     ("flight-import", Layer::Core(1)),
     ("flight-store", Layer::Core(2)),
+    ("flight-commands", Layer::Core(3)),
     ("dji-log-parser-js", Layer::App),
     ("dji-log-cli", Layer::App),
     ("xtask", Layer::Tool),
@@ -29,6 +30,7 @@ const WASM: &[&str] = &[
     "flight-model",
     "flight-import",
     "flight-store",
+    "flight-commands",
 ];
 
 /// Crates that only the apps may use, matched by prefix

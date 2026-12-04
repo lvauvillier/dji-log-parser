@@ -1,0 +1,20 @@
+[package]
+name = "flight-commands"
+version = "0.1.0"
+description = "The commands of the log viewer and their session, shared by the viewer, the CLI and the MCP server"
+authors.workspace = true
+repository.workspace = true
+license.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+flight-model.workspace = true
+flight-store.workspace = true
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+flight-import.workspace = true
+pollster.workspace = true

@@ -1359,6 +1359,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "flight-commands"
+version = "0.1.0"
+dependencies = [
+ "flight-import",
+ "flight-model",
+ "flight-store",
+ "pollster",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
 name = "flight-import"
 version = "0.1.0"
 dependencies = [

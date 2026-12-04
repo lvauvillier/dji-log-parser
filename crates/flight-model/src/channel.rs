@@ -304,6 +304,32 @@ impl Channel {
         }
     }
 
+    /// Stable id for commands and exports, in snake case: `height_above_takeoff`,
+    /// `battery_1_cell_3_voltage`, `flag_compass_error`
+    pub fn id(&self) -> String {
+        let label = match self {
+            Channel::Flag(_) => format!("flag {}", self.label()),
+            Channel::Attitude(_) => format!("attitude {}", self.label()),
+            Channel::Derived(_) => self.label().replace("3D", "3d"),
+            _ => self.label(),
+        };
+        let mut id = String::new();
+        let mut previous: Option<char> = None;
+        for c in label.chars() {
+            if c.is_alphanumeric() {
+                // Words of the flags are in camel case: CompassError
+                if c.is_uppercase() && previous.is_some_and(|p| p.is_lowercase()) {
+                    id.push('_');
+                }
+                id.extend(c.to_lowercase());
+            } else if !id.is_empty() && !id.ends_with('_') {
+                id.push('_');
+            }
+            previous = Some(c);
+        }
+        id.trim_end_matches('_').to_owned()
+    }
+
     /// Name shown to people, without the unit
     pub fn label(&self) -> String {
         use Channel::*;
@@ -362,5 +388,22 @@ impl Channel {
             Derived(self::Derived::BatteryPower) => "Battery power".into(),
             Derived(self::Derived::EnergyUsed) => "Energy used".into(),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ids_are_snake_case() {
+        assert_eq!(Channel::HeightAboveTakeoff.id(), "height_above_takeoff");
+        assert_eq!(
+            Channel::Battery(BatteryId::Pack(1), BatteryChannel::CellVoltage(3)).id(),
+            "battery_1_cell_3_voltage"
+        );
+        assert_eq!(Channel::Flag(Flag::CompassError).id(), "flag_compass_error");
+        assert_eq!(Channel::Attitude(Angle::Yaw).id(), "attitude_yaw");
+        assert_eq!(Channel::Derived(Derived::Speed3d).id(), "3d_speed");
     }
 }
