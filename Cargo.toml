@@ -4,6 +4,7 @@ members = [
     "crates/dji-log-parser",
     "crates/dji-log-parser-js",
     "crates/flight-model",
+    "crates/flight-import",
     "apps/cli",
 ]
 
@@ -23,6 +24,7 @@ categories = [
 [workspace.dependencies]
 dji-log-parser = { path = "crates/dji-log-parser" }
 flight-model = { path = "crates/flight-model" }
+flight-import = { path = "crates/flight-import" }
 aes = "0.9.4"
 async-channel = "2.5"
 base64 = "0.23"

@@ -1,0 +1,151 @@
+---
+source: crates/flight-import/tests/it/fixtures.rs
+expression: digest(& import(stringify! (v8_mavicpro)))
+---
+{
+  "events": {
+    "landings": 1,
+    "photos": 0,
+    "takeoffs": 1,
+    "tips": 6,
+    "videos": 0,
+    "warnings": 5
+  },
+  "frames": 4981,
+  "gaps": 0,
+  "meta": {
+    "aircraft": {
+      "model": "MavicPro",
+      "name": "DF019",
+      "serial": "08RDD9100100KG"
+    },
+    "app": {
+      "name": "IOS",
+      "version": "4.2.21"
+    },
+    "batteries": [
+      {
+        "cell_count": 3,
+        "cycle_count": null,
+        "full_capacity": 3736,
+        "id": "Total",
+        "serial": "093AE5F032041B"
+      }
+    ],
+    "camera_serial": "08TLDAQ00U034Q",
+    "location": "Map Loading, Map Loading",
+    "remote_serial": "08XJE5F00201DF",
+    "reported": {
+      "distance": 1609.3817138671875,
+      "duration": 498.0,
+      "max_height": 26.299999237060547,
+      "max_horizontal_speed": 15.174321174621582,
+      "max_vertical_speed": 4.5,
+      "photos": 0,
+      "video_time": null
+    },
+    "source": {
+      "format": "DJI flight record",
+      "format_version": "8",
+      "importer": "flight-import 0.1.0"
+    }
+  },
+  "phases": [
+    "Ground 0.0–1.9",
+    "Flight 1.9–498.0",
+    "Ground 498.0–498.0"
+  ],
+  "series": [
+    "Latitude",
+    "Longitude",
+    "HeightAboveTakeoff",
+    "AltitudeMsl",
+    "VisionHeight",
+    "Velocity(North)",
+    "Velocity(East)",
+    "HorizontalSpeed",
+    "VerticalSpeed",
+    "DirectionOfTravel",
+    "Attitude(Pitch)",
+    "Attitude(Roll)",
+    "Attitude(Yaw)",
+    "Gimbal(Pitch)",
+    "Gimbal(Roll)",
+    "Gimbal(Yaw)",
+    "DistanceToHome",
+    "DistanceTraveled",
+    "Battery(Total, ChargeLevel)",
+    "Battery(Total, Voltage)",
+    "Battery(Total, Current)",
+    "Battery(Total, Temperature)",
+    "Battery(Total, RemainingCapacity)",
+    "Battery(Total, CellVoltage(1))",
+    "Battery(Total, CellVoltage(2))",
+    "Battery(Total, CellVoltage(3))",
+    "Battery(Total, CellDeviation)",
+    "Stick(Roll)",
+    "Stick(Pitch)",
+    "Stick(Throttle)",
+    "Stick(Yaw)",
+    "Satellites",
+    "PositionQuality",
+    "Obstacle(Front)",
+    "Derived(Speed3d)",
+    "Derived(BatteryPower)",
+    "Derived(EnergyUsed)"
+  ],
+  "states": {
+    "Flag(NotEnoughForce)": [
+      "Off (Off)",
+      "On (On)"
+    ],
+    "FlightMode": [
+      "EngineStart (Other)",
+      "AutoTakeoff (Takeoff)",
+      "GPSAtti (Positioning)",
+      "ConfirmLanding (Landing)"
+    ],
+    "GimbalMode": [
+      "YawFollow (Other)"
+    ],
+    "GoHomeStatus": [
+      "Standby (Off)"
+    ],
+    "MotorsOn": [
+      "On (On)",
+      "Off (Off)"
+    ],
+    "OnGround": [
+      "On (On)",
+      "Off (Off)"
+    ]
+  },
+  "summary": {
+    "air_time": 496.1,
+    "area": {
+      "east": -106.21607315552245,
+      "north": 39.96158458861391,
+      "south": 39.96009441548412,
+      "west": -106.21818856010798
+    },
+    "charge_used": 40.0,
+    "distance_traveled": 1609.39013671875,
+    "duration": 498.0,
+    "end": "2018-06-19T23:08:56.817Z",
+    "lowest_cell_voltage": 3.5899999141693115,
+    "max_ascent_speed": 4.5,
+    "max_descent_speed": 3.299999952316284,
+    "max_distance_to_home": 152.20066833496094,
+    "max_height": 26.299999237060547,
+    "max_horizontal_speed": 15.174320220947266,
+    "photos": 0,
+    "start": "2018-06-19T23:00:38.817Z",
+    "takeoff_position": [
+      39.961193721102546,
+      -106.21647211782341
+    ],
+    "takeoffs": 1,
+    "videos": 0,
+    "warnings": 5
+  }
+}

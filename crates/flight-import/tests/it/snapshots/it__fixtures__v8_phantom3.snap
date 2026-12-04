@@ -1,0 +1,144 @@
+---
+source: crates/flight-import/tests/it/fixtures.rs
+expression: digest(& import(stringify! (v8_phantom3)))
+---
+{
+  "events": {
+    "landings": 1,
+    "photos": 0,
+    "takeoffs": 1,
+    "tips": 5,
+    "videos": 1,
+    "warnings": 0
+  },
+  "frames": 747,
+  "gaps": 0,
+  "meta": {
+    "aircraft": {
+      "model": "Phantom3Standard",
+      "name": "Red Cat",
+      "serial": "03Z1437134"
+    },
+    "app": {
+      "name": "IOS",
+      "version": "3.1.27"
+    },
+    "batteries": [
+      {
+        "cell_count": 4,
+        "cycle_count": 11,
+        "full_capacity": 4434,
+        "id": "Total",
+        "serial": "1225065009568"
+      }
+    ],
+    "camera_serial": "EA06041036",
+    "location": "Humacao, PR",
+    "remote_serial": "05LU0199SP",
+    "reported": {
+      "distance": 50.49990463256836,
+      "duration": 74.5,
+      "max_height": 2.5999999046325684,
+      "max_horizontal_speed": 4.27200174331665,
+      "max_vertical_speed": 0.5,
+      "photos": 0,
+      "video_time": 74.0
+    },
+    "source": {
+      "format": "DJI flight record",
+      "format_version": "8",
+      "importer": "flight-import 0.1.0"
+    }
+  },
+  "phases": [
+    "Ground 0.0–3.1",
+    "Flight 3.1–73.6",
+    "Ground 73.6–74.6"
+  ],
+  "series": [
+    "Latitude",
+    "Longitude",
+    "HeightAboveTakeoff",
+    "AltitudeMsl",
+    "Velocity(North)",
+    "Velocity(East)",
+    "HorizontalSpeed",
+    "VerticalSpeed",
+    "DirectionOfTravel",
+    "Attitude(Pitch)",
+    "Attitude(Roll)",
+    "Attitude(Yaw)",
+    "Gimbal(Pitch)",
+    "Gimbal(Yaw)",
+    "DistanceToHome",
+    "DistanceTraveled",
+    "Battery(Total, ChargeLevel)",
+    "Battery(Total, Voltage)",
+    "Battery(Total, Current)",
+    "Battery(Total, Temperature)",
+    "Battery(Total, RemainingCapacity)",
+    "Battery(Total, CellVoltage(1))",
+    "Battery(Total, CellVoltage(2))",
+    "Battery(Total, CellVoltage(3))",
+    "Battery(Total, CellVoltage(4))",
+    "Battery(Total, CellDeviation)",
+    "Stick(Roll)",
+    "Stick(Pitch)",
+    "Stick(Yaw)",
+    "Satellites",
+    "PositionQuality",
+    "Derived(Speed3d)",
+    "Derived(BatteryPower)",
+    "Derived(EnergyUsed)"
+  ],
+  "states": {
+    "FlightMode": [
+      "GPSAtti (Positioning)",
+      "AutoTakeoff (Takeoff)",
+      "AutoLanding (Landing)"
+    ],
+    "GimbalMode": [
+      "Unknown (Other)",
+      "YawFollow (Other)"
+    ],
+    "GoHomeStatus": [
+      "Standby (Off)"
+    ],
+    "MotorsOn": [
+      "On (On)",
+      "Off (Off)"
+    ],
+    "OnGround": [
+      "On (On)",
+      "Off (Off)"
+    ]
+  },
+  "summary": {
+    "air_time": 70.5,
+    "area": {
+      "east": -65.80203437274879,
+      "north": 18.096533300119972,
+      "south": 18.096425945894524,
+      "west": -65.80217707836438
+    },
+    "charge_used": 4.0,
+    "distance_traveled": 50.49988555908203,
+    "duration": 74.6,
+    "end": "2018-02-07T22:04:15.626Z",
+    "lowest_cell_voltage": 3.805000066757202,
+    "max_ascent_speed": 0.5,
+    "max_descent_speed": 0.5,
+    "max_distance_to_home": 13.892393112182617,
+    "max_height": 2.5999999046325684,
+    "max_horizontal_speed": 4.27200174331665,
+    "photos": 0,
+    "start": "2018-02-07T22:03:01.026Z",
+    "takeoff_position": [
+      18.096437831023998,
+      -65.80216457676329
+    ],
+    "takeoffs": 1,
+    "videos": 1,
+    "warnings": 0
+  }
+}

@@ -1357,6 +1357,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "flight-import"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "dji-log-parser",
+ "flight-model",
+ "insta",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
 name = "flight-model"
 version = "0.1.0"
 dependencies = [

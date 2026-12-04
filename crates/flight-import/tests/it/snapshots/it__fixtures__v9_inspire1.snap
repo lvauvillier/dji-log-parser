@@ -1,0 +1,129 @@
+---
+source: crates/flight-import/tests/it/fixtures.rs
+expression: digest(& import(stringify! (v9_inspire1)))
+---
+{
+  "events": {
+    "landings": 0,
+    "photos": 1,
+    "takeoffs": 0,
+    "tips": 4,
+    "videos": 0,
+    "warnings": 1
+  },
+  "frames": 258,
+  "gaps": 12,
+  "meta": {
+    "aircraft": {
+      "model": "Inspire1",
+      "name": "RGP Craft",
+      "serial": "0410059536"
+    },
+    "app": {
+      "name": "Android",
+      "version": "3.1.38"
+    },
+    "batteries": [
+      {
+        "cell_count": 6,
+        "cycle_count": 9,
+        "full_capacity": 4214,
+        "id": "Total",
+        "serial": "1163701876"
+      }
+    ],
+    "camera_serial": null,
+    "location": "Map Loading, Map Loading",
+    "remote_serial": "03LD015147",
+    "reported": {
+      "distance": null,
+      "duration": 39.987,
+      "max_height": 0.20000000298023224,
+      "max_horizontal_speed": null,
+      "max_vertical_speed": 0.10000000149011612,
+      "photos": 1,
+      "video_time": null
+    },
+    "source": {
+      "format": "DJI flight record",
+      "format_version": "9",
+      "importer": "flight-import 0.1.0"
+    }
+  },
+  "phases": [
+    "Ground 0.0–39.8"
+  ],
+  "series": [
+    "HeightAboveTakeoff",
+    "AltitudeMsl",
+    "VisionHeight",
+    "VerticalSpeed",
+    "Attitude(Pitch)",
+    "Attitude(Roll)",
+    "Attitude(Yaw)",
+    "Gimbal(Pitch)",
+    "Gimbal(Yaw)",
+    "Battery(Total, ChargeLevel)",
+    "Battery(Total, Voltage)",
+    "Battery(Total, Current)",
+    "Battery(Total, Temperature)",
+    "Battery(Total, RemainingCapacity)",
+    "Battery(Total, CellVoltage(1))",
+    "Battery(Total, CellVoltage(2))",
+    "Battery(Total, CellVoltage(3))",
+    "Battery(Total, CellVoltage(4))",
+    "Battery(Total, CellVoltage(5))",
+    "Battery(Total, CellVoltage(6))",
+    "Battery(Total, CellDeviation)",
+    "Stick(Roll)",
+    "Stick(Pitch)",
+    "Stick(Throttle)",
+    "Stick(Yaw)",
+    "Derived(BatteryPower)",
+    "Derived(EnergyUsed)"
+  ],
+  "states": {
+    "Flag(NotEnoughForce)": [
+      "Off (Off)",
+      "On (On)"
+    ],
+    "FlightMode": [
+      "GPSAtti (Positioning)",
+      "AssistedTakeoff (Takeoff)",
+      "AutoLanding (Landing)"
+    ],
+    "GimbalMode": [
+      "YawFollow (Other)"
+    ],
+    "GoHomeStatus": [
+      "Standby (Off)"
+    ],
+    "MotorsOn": [
+      "On (On)"
+    ],
+    "OnGround": [
+      "On (On)",
+      "Off (Off)"
+    ]
+  },
+  "summary": {
+    "air_time": 0.0,
+    "area": null,
+    "charge_used": 0.0,
+    "distance_traveled": null,
+    "duration": 39.8,
+    "end": "2018-06-15T17:18:24.428Z",
+    "lowest_cell_voltage": 4.218999862670898,
+    "max_ascent_speed": 0.10000000149011612,
+    "max_descent_speed": 0.10000000149011612,
+    "max_distance_to_home": null,
+    "max_height": 0.20000000298023224,
+    "max_horizontal_speed": null,
+    "photos": 1,
+    "start": "2018-06-15T17:17:44.628Z",
+    "takeoff_position": null,
+    "takeoffs": 0,
+    "videos": 0,
+    "warnings": 1
+  }
+}

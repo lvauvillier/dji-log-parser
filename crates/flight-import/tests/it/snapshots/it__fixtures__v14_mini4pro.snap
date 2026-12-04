@@ -1,0 +1,162 @@
+---
+source: crates/flight-import/tests/it/fixtures.rs
+expression: digest(& import(stringify! (v14_mini4pro)))
+---
+{
+  "events": {
+    "landings": 1,
+    "photos": 5,
+    "takeoffs": 1,
+    "tips": 9,
+    "videos": 0,
+    "warnings": 2
+  },
+  "frames": 1082,
+  "gaps": 0,
+  "meta": {
+    "aircraft": {
+      "model": "Mini4Pro",
+      "name": "m4p.rembish.org",
+      "serial": "1581F6Z9C23CP003KM61"
+    },
+    "app": {
+      "name": "DJIFly",
+      "version": "1.13.10"
+    },
+    "batteries": [
+      {
+        "cell_count": 2,
+        "cycle_count": 8,
+        "full_capacity": 2479,
+        "id": "Total",
+        "serial": "7BVPLBVDA104J3"
+      }
+    ],
+    "camera_serial": "6TVQLBJ0M209BS",
+    "location": "Map Loading, Map Loading",
+    "remote_serial": "6ZDZLBG007008Z",
+    "reported": {
+      "distance": 269.00689697265625,
+      "duration": 108.0,
+      "max_height": 55.0,
+      "max_horizontal_speed": 11.371895790100098,
+      "max_vertical_speed": 5.0,
+      "photos": 0,
+      "video_time": null
+    },
+    "source": {
+      "format": "DJI flight record",
+      "format_version": "14",
+      "importer": "flight-import 0.1.0"
+    }
+  },
+  "phases": [
+    "Ground 0.0–2.2",
+    "Flight 2.2–108.1",
+    "Ground 108.1–108.1"
+  ],
+  "series": [
+    "Latitude",
+    "Longitude",
+    "HeightAboveTakeoff",
+    "AltitudeMsl",
+    "VisionHeight",
+    "Velocity(North)",
+    "Velocity(East)",
+    "HorizontalSpeed",
+    "VerticalSpeed",
+    "DirectionOfTravel",
+    "Attitude(Pitch)",
+    "Attitude(Roll)",
+    "Attitude(Yaw)",
+    "Gimbal(Pitch)",
+    "Gimbal(Roll)",
+    "Gimbal(Yaw)",
+    "DistanceToHome",
+    "DistanceTraveled",
+    "Battery(Total, ChargeLevel)",
+    "Battery(Total, Voltage)",
+    "Battery(Total, Current)",
+    "Battery(Total, Temperature)",
+    "Battery(Total, RemainingCapacity)",
+    "Battery(Total, CellVoltage(1))",
+    "Battery(Total, CellVoltage(2))",
+    "Battery(Total, CellDeviation)",
+    "Stick(Roll)",
+    "Stick(Pitch)",
+    "Stick(Throttle)",
+    "Stick(Yaw)",
+    "Signal(Uplink)",
+    "Signal(Downlink)",
+    "Satellites",
+    "PositionQuality",
+    "WindSpeed",
+    "Derived(Speed3d)",
+    "Derived(BatteryPower)",
+    "Derived(EnergyUsed)"
+  ],
+  "states": {
+    "FlightMode": [
+      "GPSAtti (Positioning)",
+      "EngineStart (Other)",
+      "AutoTakeoff (Takeoff)",
+      "ConfirmLanding (Landing)"
+    ],
+    "GimbalMode": [
+      "YawFollow (Other)"
+    ],
+    "GoHomeStatus": [
+      "Standby (Off)"
+    ],
+    "MotorsOn": [
+      "On (On)",
+      "Off (Off)"
+    ],
+    "OnGround": [
+      "On (On)",
+      "Off (Off)"
+    ],
+    "PositionSource": [
+      "Gnss (Other)"
+    ],
+    "RemoteModeSwitch": [
+      "Normal (Other)"
+    ],
+    "WindDirection": [
+      "Unknown (Other)",
+      "NorthWest (Other)",
+      "North (Other)",
+      "NorthEast (Other)",
+      "East (Other)",
+      "SouthEast (Other)"
+    ]
+  },
+  "summary": {
+    "air_time": 105.89999999999999,
+    "area": {
+      "east": 16.38538368745527,
+      "north": 45.47192058294558,
+      "south": 45.4708561722273,
+      "west": 16.384829617288055
+    },
+    "charge_used": 7.0,
+    "distance_traveled": 269.00775146484375,
+    "duration": 108.1,
+    "end": "2024-09-01T12:57:37.579Z",
+    "lowest_cell_voltage": 3.634000062942505,
+    "max_ascent_speed": 5.0,
+    "max_descent_speed": 5.0,
+    "max_distance_to_home": 118.19849395751953,
+    "max_height": 55.099998474121094,
+    "max_horizontal_speed": 11.371894836425781,
+    "photos": 5,
+    "start": "2024-09-01T12:55:49.479Z",
+    "takeoff_position": [
+      45.471866878987406,
+      16.38534251834365
+    ],
+    "takeoffs": 1,
+    "videos": 0,
+    "warnings": 2
+  }
+}

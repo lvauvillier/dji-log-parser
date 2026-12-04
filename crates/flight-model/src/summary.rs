@@ -95,7 +95,8 @@ pub(crate) fn summary(log: &FlightLog, airborne: Option<&[Range<usize>]>) -> Sum
             .iter()
             .filter(|(_, phase)| *phase != Phase::Ground)
             .map(|(range, _)| range.end - range.start)
-            .sum()
+            // `sum` of no f64 is -0.0
+            .fold(0.0, |total, time| total + time)
     });
 
     let charge = series(Channel::Battery(
