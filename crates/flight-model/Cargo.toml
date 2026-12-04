@@ -1,0 +1,13 @@
+[package]
+name = "flight-model"
+version = "0.1.0"
+description = "Flight model of the log viewer: channels, states, events, phases and summary, with no log format"
+authors.workspace = true
+repository.workspace = true
+license.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+chrono = { workspace = true, features = ["serde"] }
+serde = { workspace = true, features = ["derive"] }

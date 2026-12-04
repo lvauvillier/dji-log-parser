@@ -1,6 +1,11 @@
 [workspace]
 resolver = "2"
-members = ["crates/dji-log-parser", "crates/dji-log-parser-js", "apps/cli"]
+members = [
+    "crates/dji-log-parser",
+    "crates/dji-log-parser-js",
+    "crates/flight-model",
+    "apps/cli",
+]
 
 [workspace.package]
 authors = ["Luc Vauvillier <luc.vauvillier@gmail.com>"]
@@ -17,6 +22,7 @@ categories = [
 
 [workspace.dependencies]
 dji-log-parser = { path = "crates/dji-log-parser" }
+flight-model = { path = "crates/flight-model" }
 aes = "0.9.4"
 async-channel = "2.5"
 base64 = "0.23"
