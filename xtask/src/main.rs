@@ -16,6 +16,7 @@ const LAYERS: &[(&str, Layer)] = &[
     ("dji-log-parser", Layer::Core(0)),
     ("flight-model", Layer::Core(0)),
     ("flight-import", Layer::Core(1)),
+    ("flight-store", Layer::Core(2)),
     ("dji-log-parser-js", Layer::App),
     ("dji-log-cli", Layer::App),
     ("xtask", Layer::Tool),
@@ -27,6 +28,7 @@ const WASM: &[&str] = &[
     "dji-log-parser-js",
     "flight-model",
     "flight-import",
+    "flight-store",
 ];
 
 /// Crates that only the apps may use, matched by prefix
@@ -284,7 +286,7 @@ mod tests {
     #[test]
     fn unknown_crates_must_be_placed() {
         let mut graph = graph(&[]);
-        graph.members.insert("flight-store".into());
+        graph.members.insert("some-new-crate".into());
         assert_eq!(violations(&graph).len(), 1);
     }
 }

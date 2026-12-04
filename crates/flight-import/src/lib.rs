@@ -9,6 +9,9 @@ use flight_model::FlightLog;
 #[cfg(feature = "dji")]
 pub mod dji;
 
+/// Name and version of the importers: a flight is imported again when it changes
+pub const IMPORTER: &str = concat!("flight-import ", env!("CARGO_PKG_VERSION"));
+
 /// How sure an importer is that a file is its format
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Confidence {
@@ -22,9 +25,10 @@ pub enum Confidence {
 #[non_exhaustive]
 pub enum Needs {
     Nothing,
-    /// The keychains of an encrypted DJI log, to fetch from the DJI API with this request
+    /// The keychains of an encrypted DJI log, to fetch from the DJI API with these requests, in
+    /// order: the next one is tried when the API rejects the department of the previous one
     #[cfg(feature = "dji")]
-    Keychains(dji::KeychainsRequest),
+    Keychains(Vec<dji::KeychainsRequest>),
 }
 
 /// What some formats need to be imported

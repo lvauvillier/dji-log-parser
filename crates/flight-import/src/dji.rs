@@ -19,6 +19,7 @@ use flight_model::{
 use crate::{Confidence, ImportContext, ImportError, Importer, Needs};
 
 pub use dji_log_parser::keychain::KeychainsRequest;
+pub use dji_log_parser::Error as ParserError;
 
 /// The keychains of an encrypted log, as the DJI API returns them
 pub type Keychains = Vec<Vec<dji_log_parser::keychain::KeychainFeaturePoint>>;
@@ -52,7 +53,7 @@ impl Importer for DjiImporter {
         if log.version < 13 {
             return Ok(Needs::Nothing);
         }
-        log.keychains_request()
+        log.keychains_requests()
             .map(Needs::Keychains)
             .map_err(|error| ImportError::Parse(error.to_string()))
     }
@@ -535,7 +536,7 @@ fn meta(log: &DJILog, frames: &[Frame]) -> LogMeta {
         source: Source {
             format: DjiImporter.format().to_owned(),
             format_version: Some(log.version.to_string()),
-            importer: concat!("flight-import ", env!("CARGO_PKG_VERSION")).to_owned(),
+            importer: crate::IMPORTER.to_owned(),
         },
         aircraft: Aircraft {
             name: text(&details.aircraft_name),

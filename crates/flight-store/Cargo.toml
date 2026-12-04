@@ -1,0 +1,24 @@
+[package]
+name = "flight-store"
+version = "0.1.0"
+description = "Where flights are kept: the Backend trait and its implementations, and the keychain providers"
+authors.workspace = true
+repository.workspace = true
+license.workspace = true
+edition.workspace = true
+publish = false
+
+[features]
+default = ["dji-api"]
+# Keychains fetched from the DJI API with the user's key
+dji-api = []
+
+[dependencies]
+flight-import.workspace = true
+flight-model.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+pollster.workspace = true
+serde_json.workspace = true
