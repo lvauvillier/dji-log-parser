@@ -87,9 +87,15 @@ impl ViewerApp {
             #[cfg(not(target_arch = "wasm32"))]
             screenshot: None,
         };
-        app.jobs.spawn(async { Done::KeyLoaded(key::load().await) });
         #[cfg(not(target_arch = "wasm32"))]
         app.launch_options();
+        #[cfg(not(target_arch = "wasm32"))]
+        if app.screenshot.is_some() {
+            app.jobs
+                .spawn(async { Done::KeyLoaded(key::load_from_environment().await) });
+            return app;
+        }
+        app.jobs.spawn(async { Done::KeyLoaded(key::load().await) });
         app
     }
 

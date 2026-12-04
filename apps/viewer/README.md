@@ -37,4 +37,4 @@ VIEWER_OPEN=crates/dji-log-parser/tests/fixtures/v11_mavic2.txt VIEWER_AT=10 \
 VIEWER_SCREENSHOT=viewer.png cargo run -p dji-log-viewer
 ```
 
-The screenshot is taken once the log is open, the map drawn and the layout settled.
+The screenshot is taken once the log is open, the map drawn and the layout settled. It never reads the system keychain, which would ask to allow each new build: an encrypted log needs `DJI_API_KEY`.

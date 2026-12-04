@@ -79,13 +79,16 @@ mod store {
             Err(error) if std::env::var_os("DJI_API_KEY").is_none() => return Err(error),
             Err(_) => None,
         };
-        Ok(stored.or_else(|| {
-            let value = super::clean(&std::env::var("DJI_API_KEY").ok()?)?;
-            Some(Key {
-                value,
-                stored: Stored::Environment,
-            })
-        }))
+        Ok(stored.or_else(from_environment))
+    }
+
+    /// The key of `DJI_API_KEY`, when set
+    pub fn from_environment() -> Option<Key> {
+        let value = super::clean(&std::env::var("DJI_API_KEY").ok()?)?;
+        Some(Key {
+            value,
+            stored: Stored::Environment,
+        })
     }
 
     pub fn save(value: &str) -> Result<Stored, String> {
@@ -146,6 +149,13 @@ mod store {
 /// The stored key, if any. Natively, a locked keychain may block: run it as a job.
 pub async fn load() -> Result<Option<Key>, String> {
     store::load()
+}
+
+/// The key of `DJI_API_KEY` only, without asking the system keychain: for screenshots, whose
+/// rebuilt binary the keychain would ask the user to allow each time
+#[cfg(not(target_arch = "wasm32"))]
+pub async fn load_from_environment() -> Result<Option<Key>, String> {
+    Ok(store::from_environment())
 }
 
 pub async fn save(value: String) -> Result<Key, String> {
