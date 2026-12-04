@@ -21,6 +21,7 @@ pub enum Icon {
     Warning,
     Close,
     Aircraft,
+    Key,
 }
 
 /// Paints `icon` in the square `rect`. A translucent color is first made opaque over the panel
@@ -116,6 +117,12 @@ pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
             ring(5.5, 18.5, 3.0),
             ring(18.5, 18.5, 3.0),
             filled(&[(10.0, 10.0), (14.0, 10.0), (14.0, 14.0), (10.0, 14.0)]),
+        ],
+        Icon::Key => vec![
+            ring(8.0, 16.0, 4.5),
+            line(&[(11.2, 12.8), (20.0, 4.0)]),
+            line(&[(16.5, 7.5), (19.0, 10.0)]),
+            line(&[(14.0, 10.0), (16.0, 12.0)]),
         ],
     };
     painter.extend(shapes);

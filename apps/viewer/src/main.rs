@@ -3,7 +3,9 @@
 mod app;
 mod files;
 mod jobs;
+mod key;
 mod panels;
+mod settings;
 mod shell;
 mod theme;
 mod ui;

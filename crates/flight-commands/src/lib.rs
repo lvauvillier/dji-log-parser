@@ -226,9 +226,7 @@ impl From<flight_store::Error> for CommandError {
         };
         let message = match code {
             // The store's message names the flight by id: people need to know why
-            ErrorCode::Pending => {
-                "This log is encrypted, and its keys must be fetched from DJI.".to_owned()
-            }
+            ErrorCode::Pending => "This flight waits for the keys of its log.".to_owned(),
             _ => error.to_string(),
         };
         CommandError {

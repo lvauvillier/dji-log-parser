@@ -52,7 +52,7 @@ chrono = { version = "0.4.45", features = ["serde"] }
 clap = { version = "4.6", features = ["derive", "env"] }
 crc64 = "2.0.0"
 csv = "1.4"
-eframe = { version = "0.38", default-features = false, features = ["accesskit", "default_fonts", "wgpu", "wayland", "x11"] }
+eframe = { version = "0.38", default-features = false, features = ["accesskit", "clipboard", "default_fonts", "links", "web_screen_reader", "wgpu", "wayland", "x11"] }
 egui = "0.38"
 egui_tiles = "0.19"
 geojson = "1.0"
@@ -65,6 +65,7 @@ rfd = "0.18"
 rerun = { version = "=0.43.2", default-features = false, features = ["sdk"] }
 num_enum = "0.7.6"
 png = "0.18"
+keyring = "4.2"
 pollster = "0.4"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"

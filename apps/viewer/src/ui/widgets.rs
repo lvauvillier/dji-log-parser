@@ -15,16 +15,8 @@ pub enum Kind {
     /// The strongest action of a view: an inverted block
     Primary,
     /// A plain control
-    #[expect(
-        dead_code,
-        reason = "part of the design system, used by the panels of v0.1"
-    )]
     Secondary,
     /// No fill until hovered
-    #[expect(
-        dead_code,
-        reason = "part of the design system, used by the panels of v0.1"
-    )]
     Quiet,
 }
 

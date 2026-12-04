@@ -2,12 +2,14 @@
 
 use std::sync::Arc;
 
-use flight_commands::{Apply, Call, CommandError, Dispatched, Session, Source};
-use flight_store::{MemoryBackend, NoKeychains};
+use flight_commands::{Apply, Call, CommandError, Dispatched, ErrorCode, Session, Source};
+use flight_store::{DjiApi, MemoryBackend, NoKeychains};
 use serde_json::json;
 
 use crate::jobs::{Ended, Jobs};
+use crate::key::{self, Key};
 use crate::panels::{self, Pane};
+use crate::settings::{Action, KeyState, Settings};
 use crate::ui::widgets::Tone;
 use crate::{files, shell, theme};
 
@@ -22,6 +24,9 @@ pub enum Done {
         id: String,
         done: Result<Apply, CommandError>,
     },
+    KeyLoaded(Result<Option<Key>, String>),
+    KeySaved(Result<Key, String>),
+    KeyRemoved(Result<(), String>),
 }
 
 pub struct Toast {
@@ -37,6 +42,12 @@ pub struct ViewerApp {
     pub toasts: Vec<Toast>,
     /// What runs now, shown in the top bar
     pub activity: Option<String>,
+    pub key: KeyState,
+    pub settings: Settings,
+    /// The backend itself, to give it the key: the session only knows the trait
+    backend: Arc<MemoryBackend>,
+    /// A log was opened and waits for its keys: it opens once they are fetched
+    waiting: bool,
     jobs: Jobs<Done>,
     /// Where to put the playhead once the flight is open
     open_at: Option<f64>,
@@ -53,20 +64,51 @@ impl ViewerApp {
             expect(clippy::arc_with_non_send_sync, reason = "one thread on the web")
         )]
         let backend = Arc::new(MemoryBackend::new(NoKeychains));
-        #[allow(unused_mut)]
         let mut app = ViewerApp {
-            session: Session::new(backend),
+            session: Session::new(backend.clone()),
             tree: panels::default_layout(),
             toasts: Vec::new(),
             activity: None,
+            key: KeyState::Loading,
+            settings: Settings::default(),
+            backend,
+            waiting: false,
             jobs: Jobs::new(&cc.egui_ctx),
             open_at: None,
             #[cfg(not(target_arch = "wasm32"))]
             screenshot: None,
         };
+        app.jobs.spawn(async { Done::KeyLoaded(key::load().await) });
         #[cfg(not(target_arch = "wasm32"))]
         app.launch_options();
         app
+    }
+
+    /// Opens the settings
+    pub fn open_settings(&mut self) {
+        self.settings.open = true;
+    }
+
+    /// What the settings window asked for
+    pub fn settings_action(&mut self, action: Action) {
+        match action {
+            Action::Save(value) => self
+                .jobs
+                .spawn(async move { Done::KeySaved(key::save(value).await) }),
+            Action::Remove => self
+                .jobs
+                .spawn(async { Done::KeyRemoved(key::remove().await) }),
+        }
+    }
+
+    /// Gives the key to the backend, then imports the flights that waited for it
+    fn use_key(&mut self, key: Key) {
+        self.key = KeyState::Set(key.stored);
+        self.backend.set_keychains(DjiApi::new(key.value));
+        if self.waiting {
+            self.activity = Some("Fetching the keys of the log".into());
+            self.dispatch(Call::new("flight_reimport", json!({ "which": "pending" })));
+        }
     }
 
     /// `VIEWER_OPEN` (a log), `VIEWER_AT` (seconds) and `VIEWER_SCREENSHOT` (a PNG, then quit):
@@ -84,7 +126,7 @@ impl ViewerApp {
         self.open_at = var_os("VIEWER_AT").and_then(|t| t.to_str()?.parse().ok());
         self.screenshot = var_os("VIEWER_SCREENSHOT").map(|path| Screenshot {
             path: path.into(),
-            settled_frames: 0,
+            settled_since: None,
             taken: false,
         });
     }
@@ -130,17 +172,69 @@ impl ViewerApp {
                 let result = self.session.apply(done);
                 self.finished(&id, result);
             }
+            Ok(Done::KeyLoaded(loaded)) => match loaded {
+                Ok(Some(key)) => self.use_key(key),
+                Ok(None) => self.key = KeyState::Missing,
+                Err(error) => self.key = KeyState::Failed(error),
+            },
+            Ok(Done::KeySaved(saved)) => match saved {
+                Ok(key) => {
+                    self.toast(format!("The key is kept in {}.", key.stored), Tone::Neutral);
+                    self.settings.open = false;
+                    self.settings.note = None;
+                    self.use_key(key);
+                }
+                Err(error) => self.toast(error, Tone::Error),
+            },
+            Ok(Done::KeyRemoved(removed)) => match removed {
+                Ok(()) => {
+                    self.backend.set_keychains(NoKeychains);
+                    self.key = KeyState::Missing;
+                }
+                Err(error) => self.toast(error, Tone::Error),
+            },
         }
     }
 
     fn finished(&mut self, id: &str, result: Result<serde_json::Value, CommandError>) {
-        if id == "flight_open" {
-            self.activity = None;
-            if let (Ok(_), Some(t)) = (&result, self.open_at.take()) {
-                self.dispatch(Call::new("playback_seek", json!({ "t": t })));
+        match (id, &result) {
+            ("flight_open" | "flight_select", Ok(_)) => {
+                self.activity = None;
+                self.waiting = false;
+                if let Some(t) = self.open_at.take() {
+                    self.dispatch(Call::new("playback_seek", json!({ "t": t })));
+                }
             }
+            // A log waiting for its keys: the settings say why, and take the key
+            ("flight_open", Err(error)) if error.code == ErrorCode::Pending => {
+                self.activity = None;
+                self.waiting = true;
+                // The window is the fix: its cause only
+                self.settings.note = Some(error.message.clone());
+                self.settings.open = true;
+                return;
+            }
+            ("flight_reimport", Ok(reimported)) => {
+                self.activity = None;
+                let done = reimported["done"].as_array().and_then(|done| done.last());
+                match done {
+                    Some(flight) if self.waiting => {
+                        self.dispatch(Call::new("flight_select", json!({ "flight": flight })));
+                    }
+                    _ if self.waiting => {
+                        self.toast(
+                            "The keys of the log could not be fetched: check the key and the network."
+                                .into(),
+                            Tone::Error,
+                        );
+                    }
+                    _ => {}
+                }
+            }
+            _ => {}
         }
         if let Err(error) = result {
+            self.activity = None;
             self.toast(error.for_people(), Tone::Error);
         }
     }
@@ -212,13 +306,14 @@ impl ViewerApp {
         if screenshot.taken {
             return;
         }
-        // Waits until the jobs end, then a few frames for the layout to settle
+        // Waits until the jobs end, then for the layout and the animations to settle
+        let now = ctx.input(|i| i.time);
         if self.jobs.is_busy() {
-            screenshot.settled_frames = 0;
+            screenshot.settled_since = None;
             return;
         }
-        screenshot.settled_frames += 1;
-        if screenshot.settled_frames < 5 {
+        let since = *screenshot.settled_since.get_or_insert(now);
+        if now - since < 0.6 {
             ctx.request_repaint();
             return;
         }
@@ -239,7 +334,8 @@ impl ViewerApp {
 #[cfg(not(target_arch = "wasm32"))]
 struct Screenshot {
     path: std::path::PathBuf,
-    settled_frames: u32,
+    /// When the jobs ended: animations (a modal fading in) take a moment after
+    settled_since: Option<f64>,
     taken: bool,
 }
 

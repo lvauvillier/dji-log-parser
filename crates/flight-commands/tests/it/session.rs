@@ -4,7 +4,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use flight_commands::{commands, Call, Caller, ErrorCode, Session, Source};
-use flight_store::{MemoryBackend, NoKeychains};
+use flight_import::dji::{Keychains, KeychainsRequest};
+use flight_store::{BoxFuture, KeychainError, KeychainProvider, MemoryBackend, NoKeychains};
 use pollster::block_on;
 use serde_json::{json, Value};
 
@@ -177,6 +178,42 @@ fn an_encrypted_log_without_key_is_a_pending_error() {
     assert!(error.retryable());
     assert!(error.for_people().contains("DJI API key"));
     assert!(session.flight().is_none());
+}
+
+/// The keychains of the v14 fixture, as the DJI API would give them
+struct FixtureKeychains;
+
+impl KeychainProvider for FixtureKeychains {
+    fn fetch<'a>(
+        &'a self,
+        _requests: &'a [KeychainsRequest],
+    ) -> BoxFuture<'a, Result<Keychains, KeychainError>> {
+        Box::pin(async move {
+            let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .join("../dji-log-parser/tests/fixtures/v14_mini4pro.keychains.json");
+            Ok(serde_json::from_slice(&fs::read(path).unwrap()).unwrap())
+        })
+    }
+}
+
+#[test]
+fn a_waiting_flight_opens_once_its_keys_are_there() {
+    let backend = Arc::new(MemoryBackend::new(NoKeychains));
+    let mut session = Session::new(backend.clone());
+    let call = Call::new("flight_open", json!({})).with_source(source("v14_mini4pro.txt"));
+    assert_eq!(
+        block_on(session.run(call)).unwrap_err().code,
+        ErrorCode::Pending
+    );
+
+    backend.set_keychains(FixtureKeychains);
+    let reimported = run(&mut session, "flight_reimport", json!({}));
+    let done = reimported["done"].as_array().unwrap();
+    assert_eq!(done.len(), 1);
+    assert_eq!(reimported["pending"], json!([]));
+
+    run(&mut session, "flight_select", json!({ "flight": done[0] }));
+    assert!(session.flight().is_some());
 }
 
 #[test]

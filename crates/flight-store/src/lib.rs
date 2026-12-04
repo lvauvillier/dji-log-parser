@@ -16,6 +16,8 @@ use flight_model::{FlightLog, Summary};
 pub mod keychains;
 mod memory;
 
+#[cfg(feature = "dji-api")]
+pub use keychains::DjiApi;
 pub use keychains::{KeychainError, KeychainProvider, NoKeychains};
 pub use memory::MemoryBackend;
 

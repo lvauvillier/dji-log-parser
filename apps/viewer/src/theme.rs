@@ -66,10 +66,6 @@ pub fn over(color: Color32, surface: Color32) -> Color32 {
 pub const ACCENT: Color32 = Color32::from_rgb(0x2f, 0x8c, 0xff);
 pub const WARNING: Color32 = Color32::from_rgb(0xf0, 0xb4, 0x3c);
 pub const ERROR: Color32 = Color32::from_rgb(0xf2, 0x5f, 0x5c);
-#[expect(
-    dead_code,
-    reason = "part of the design system, used by the panels of v0.1"
-)]
 pub const SUCCESS: Color32 = Color32::from_rgb(0x4c, 0xc7, 0x8a);
 
 // Shapes

@@ -59,6 +59,10 @@ pub fn ui(app: &mut ViewerApp, ui: &mut Ui) {
                     }
                 });
         });
+    let busy = app.is_busy();
+    if let Some(action) = crate::settings::ui(&mut app.settings, &app.key, busy, ui.ctx()) {
+        app.settings_action(action);
+    }
     drop_target(ui);
     toasts(app, ui);
 }
@@ -88,6 +92,9 @@ fn top_bar(app: &mut ViewerApp, ui: &mut Ui) {
             }
         }
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            if widgets::icon_button(ui, Icon::Key, "DJI API key").clicked() {
+                app.open_settings();
+            }
             if let Some(activity) = &app.activity {
                 // A throttled indicator: egui's spinner would repaint every frame
                 let time = ui.input(|i| i.time);

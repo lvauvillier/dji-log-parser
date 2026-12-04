@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use flight_model::{Channel, Event, EventFilter, EventKind, FlightLog};
-use flight_store::{FlightId, FlightQuery, Imported};
+use flight_store::{FlightId, FlightQuery, Imported, Pending, Reimport};
 use serde_json::{json, Value};
 
 use crate::params::{integer, number, required_number, required_string, string};
@@ -52,6 +52,22 @@ static COMMANDS: &[CommandSpec] = &[
             })
         },
         run: Run::Later(flight_select),
+    },
+    CommandSpec {
+        id: "flight_reimport",
+        title: "Reimport flights",
+        summary: "Imports again the flights waiting for their keys (once a key is set), or those of an older importer.",
+        effects: Effects::STORE.union(Effects::NETWORK),
+        requires: Requires::Nothing,
+        params: || {
+            json!({
+                "type": "object",
+                "properties": {
+                    "which": { "type": "string", "enum": ["pending", "outdated"], "default": "pending" }
+                }
+            })
+        },
+        run: Run::Later(flight_reimport),
     },
     CommandSpec {
         id: "flight_close",
@@ -310,15 +326,59 @@ fn flight_open(session: &Session, call: Call) -> Result<Work, CommandError> {
     Ok(work(async move {
         let id = match backend.import(source).await? {
             Imported::Done { flight } | Imported::Duplicate { of: flight } => flight,
-            Imported::Pending { flight, .. } => {
-                return Err(flight_store::Error::Pending(flight).into())
-            }
+            Imported::Pending { reason, .. } => return Err(pending(&reason)),
         };
         let log = backend.flight(id).await?;
         Ok(Box::new(move |session: &mut Session| {
             session.set_flight(id, log);
             Ok(json!({ "flight": id.0, "name": name }))
         }) as crate::Apply)
+    }))
+}
+
+/// Why a flight waits, and what to do
+fn pending(reason: &Pending) -> CommandError {
+    match reason {
+        Pending::NoKey => CommandError::new(
+            ErrorCode::Pending,
+            "This log is encrypted, and its keys must be fetched from DJI.",
+        )
+        .with_fix("Set a DJI API key in the settings."),
+        Pending::Keychains(error) => CommandError::new(
+            ErrorCode::Pending,
+            format!("The keys of this log could not be fetched from DJI: {error}."),
+        )
+        .with_fix("Check the DJI API key in the settings, and the network."),
+    }
+}
+
+fn flight_reimport(session: &Session, call: Call) -> Result<Work, CommandError> {
+    let which = match string(&call.params, "which")?.unwrap_or("pending") {
+        "pending" => Reimport::Pending,
+        "outdated" => Reimport::Outdated,
+        other => {
+            return Err(CommandError::new(
+                ErrorCode::InvalidParams,
+                format!("`which` must be `pending` or `outdated`, not `{other}`"),
+            ))
+        }
+    };
+    let backend = session.start_work();
+    Ok(work(async move {
+        let imported = backend.reimport(which).await?;
+        let (mut done, mut pending) = (Vec::new(), Vec::new());
+        for result in imported {
+            match result {
+                Imported::Done { flight } | Imported::Duplicate { of: flight } => {
+                    done.push(flight.0)
+                }
+                Imported::Pending { flight, .. } => pending.push(flight.0),
+            }
+        }
+        Ok(
+            Box::new(move |_: &mut Session| Ok(json!({ "done": done, "pending": pending })))
+                as crate::Apply,
+        )
     }))
 }
 
