@@ -10,6 +10,8 @@ On the desktop:
 cargo run -p dji-log-viewer --release
 ```
 
+The DJI API key set in the settings goes to the system keychain. A debug build (`cargo run` without `--release`) keeps it instead in `dji-api-key.debug`, readable by the user only, in the app's settings folder (`~/Library/Application Support/dji-log-viewer` on macOS): each build is a new binary, which the macOS keychain would ask to allow on every run.
+
 In the browser, with [trunk](https://trunkrs.dev) and the `wasm32-unknown-unknown` target:
 
 ```sh

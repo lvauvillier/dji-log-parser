@@ -2,6 +2,9 @@
 //! storage on the web (their own key, in their own browser). On the desktop, `DJI_API_KEY` is
 //! read when the keychain has none, as the CLI does.
 //!
+//! A debug build keeps it in a file only the user can read instead: each build is a new binary,
+//! which macOS's keychain would ask the user to allow again on every run.
+//!
 //! The key goes from here to the backend's keychain provider, nowhere else: never in a command,
 //! a log or a message.
 
@@ -19,6 +22,8 @@ pub enum Stored {
     Browser,
     #[cfg_attr(target_arch = "wasm32", expect(dead_code, reason = "desktop only"))]
     Environment,
+    #[cfg_attr(target_arch = "wasm32", expect(dead_code, reason = "desktop only"))]
+    DebugFile,
 }
 
 impl fmt::Display for Stored {
@@ -27,6 +32,7 @@ impl fmt::Display for Stored {
             Stored::Keychain => "the system keychain",
             Stored::Browser => "this browser",
             Stored::Environment => "the DJI_API_KEY variable",
+            Stored::DebugFile => "a file of the debug build",
         })
     }
 }
@@ -64,6 +70,9 @@ mod store {
     }
 
     pub fn load() -> Result<Option<Key>, String> {
+        if cfg!(debug_assertions) {
+            return Ok(debug_file::load()?.or_else(from_environment));
+        }
         let stored = match entry().and_then(|entry| {
             entry.get_password().map(Some).or_else(|error| match error {
                 keyring::Error::NoEntry => Ok(None),
@@ -92,6 +101,9 @@ mod store {
     }
 
     pub fn save(value: &str) -> Result<Stored, String> {
+        if cfg!(debug_assertions) {
+            return debug_file::save(value);
+        }
         entry()?
             .set_password(value)
             .map_err(|error| format!("could not write to the system keychain: {error}"))?;
@@ -99,11 +111,88 @@ mod store {
     }
 
     pub fn remove() -> Result<(), String> {
+        if cfg!(debug_assertions) {
+            return debug_file::remove();
+        }
         match entry()?.delete_credential() {
             Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
             Err(error) => Err(format!(
                 "could not remove the key from the system keychain: {error}"
             )),
+        }
+    }
+
+    /// The key in a file of the app's settings folder, readable by the user only
+    mod debug_file {
+        use std::path::PathBuf;
+
+        use super::{Key, Stored};
+
+        const FILE: &str = "dji-api-key.debug";
+
+        /// The app's settings folder, where each system puts them
+        fn folder() -> Result<PathBuf, String> {
+            let var = |name| std::env::var_os(name).map(PathBuf::from);
+            let base = if cfg!(target_os = "macos") {
+                var("HOME").map(|home| home.join("Library/Application Support"))
+            } else if cfg!(target_os = "windows") {
+                var("APPDATA")
+            } else {
+                var("XDG_CONFIG_HOME").or_else(|| var("HOME").map(|home| home.join(".config")))
+            };
+            base.map(|base| base.join("dji-log-viewer"))
+                .ok_or_else(|| "no folder for the settings".to_owned())
+        }
+
+        pub fn load() -> Result<Option<Key>, String> {
+            let path = folder()?.join(FILE);
+            #[expect(
+                clippy::disallowed_methods,
+                reason = "the key's own file, read where it is kept"
+            )]
+            let read = std::fs::read_to_string(&path);
+            match read {
+                Ok(value) => Ok(super::super::clean(&value).map(|value| Key {
+                    value,
+                    stored: Stored::DebugFile,
+                })),
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+                Err(error) => Err(format!("could not read {}: {error}", path.display())),
+            }
+        }
+
+        pub fn save(value: &str) -> Result<Stored, String> {
+            use std::io::Write;
+
+            let folder = folder()?;
+            let fail = |error: std::io::Error| format!("could not keep the key: {error}");
+            std::fs::create_dir_all(&folder).map_err(fail)?;
+            let mut options = std::fs::OpenOptions::new();
+            options.write(true).create(true).truncate(true);
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+                options.mode(0o600);
+                // A file made before keeps its mode: set it again
+                let path = folder.join(FILE);
+                if path.exists() {
+                    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600))
+                        .map_err(fail)?;
+                }
+            }
+            options
+                .open(folder.join(FILE))
+                .and_then(|mut file| file.write_all(value.as_bytes()))
+                .map_err(fail)?;
+            Ok(Stored::DebugFile)
+        }
+
+        pub fn remove() -> Result<(), String> {
+            match std::fs::remove_file(folder()?.join(FILE)) {
+                Ok(()) => Ok(()),
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+                Err(error) => Err(format!("could not remove the key: {error}")),
+            }
         }
     }
 }
