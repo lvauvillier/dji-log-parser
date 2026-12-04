@@ -1,0 +1,9 @@
+# The DJI API sends no CORS headers, so browsers refuse its answers: the web build asks
+# /dji-api/keychains on its own server, which forwards to the DJI API. A deployment needs the
+# same forwarding.
+[[proxy]]
+backend = "https://dev.dji.com/openapi/v1/flight-records/keychains"
+rewrite = "/dji-api/keychains"
+# The DJI API refuses requests whose Origin is another site (an empty 403), so this local relay
+# gives the API's own origin. For `trunk serve` only: a deployed relay sends no browser Origin.
+request_headers = { Origin = "https://dev.dji.com" }

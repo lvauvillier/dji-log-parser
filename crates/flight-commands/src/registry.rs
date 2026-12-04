@@ -372,7 +372,10 @@ fn flight_reimport(session: &Session, call: Call) -> Result<Work, CommandError> 
                 Imported::Done { flight } | Imported::Duplicate { of: flight } => {
                     done.push(flight.0)
                 }
-                Imported::Pending { flight, .. } => pending.push(flight.0),
+                Imported::Pending { flight, reason } => pending.push(json!({
+                    "flight": flight.0,
+                    "reason": crate::registry::pending(&reason).message,
+                })),
             }
         }
         Ok(

@@ -38,6 +38,8 @@ impl KeychainProvider for NoKeychains {
 #[cfg(feature = "dji-api")]
 pub struct DjiApi {
     api_key: String,
+    /// Another URL for the keychains: a proxy, for browsers the DJI API refuses (CORS)
+    endpoint: Option<String>,
 }
 
 #[cfg(feature = "dji-api")]
@@ -45,7 +47,14 @@ impl DjiApi {
     pub fn new(api_key: impl Into<String>) -> Self {
         DjiApi {
             api_key: api_key.into(),
+            endpoint: None,
         }
+    }
+
+    /// Asks this URL instead of the DJI API: a proxy that forwards to it
+    pub fn with_endpoint(mut self, endpoint: impl Into<String>) -> Self {
+        self.endpoint = Some(endpoint.into());
+        self
     }
 }
 
@@ -68,9 +77,11 @@ impl KeychainProvider for DjiApi {
             for request in requests {
                 // Blocking on native targets: the backends run imports off the UI thread
                 #[cfg(not(target_arch = "wasm32"))]
-                let response = request.fetch(&self.api_key, None);
+                let response = request.fetch(&self.api_key, self.endpoint.as_deref());
                 #[cfg(target_arch = "wasm32")]
-                let response = request.fetch_async(&self.api_key, None).await;
+                let response = request
+                    .fetch_async(&self.api_key, self.endpoint.as_deref())
+                    .await;
                 match response {
                     Ok(keychains) => return Ok(keychains),
                     Err(error) => {

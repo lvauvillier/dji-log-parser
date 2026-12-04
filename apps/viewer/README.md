@@ -18,6 +18,16 @@ trunk serve            # http://127.0.0.1:8080
 trunk build --release --cargo-profile web-release   # the build CI checks, in dist/
 ```
 
+### Encrypted logs on the web
+
+The DJI API sends no CORS headers, so a browser can't read its answers. The web build asks
+`/dji-api/keychains` on its own server, which forwards to
+`https://dev.dji.com/openapi/v1/flight-records/keychains`: `trunk serve` does it with the proxy
+of `Trunk.toml`. The DJI API also refuses requests whose `Origin` is another site, so that local
+relay gives the API's own origin. A deployment needs the same forwarding, without the browser's
+`Origin` (a reverse proxy, a small worker, or the server later). On the desktop, the viewer calls
+the DJI API directly.
+
 ## Checks without a person
 
 On the desktop, three variables open a log and save a screenshot, then quit:

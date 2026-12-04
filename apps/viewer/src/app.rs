@@ -13,6 +13,10 @@ use crate::settings::{Action, KeyState, Settings};
 use crate::ui::widgets::Tone;
 use crate::{files, shell, theme};
 
+/// Where the web build asks for keychains: a proxy to the DJI API on the page's own server
+#[cfg(target_arch = "wasm32")]
+const WEB_KEYCHAINS_ENDPOINT: &str = "/dji-api/keychains";
+
 /// What a job brings back
 pub enum Done {
     /// The file picker closed, with a file or not
@@ -104,7 +108,12 @@ impl ViewerApp {
     /// Gives the key to the backend, then imports the flights that waited for it
     fn use_key(&mut self, key: Key) {
         self.key = KeyState::Set(key.stored);
-        self.backend.set_keychains(DjiApi::new(key.value));
+        let api = DjiApi::new(key.value);
+        // The DJI API refuses browsers (no CORS headers): the page asks its own server, which
+        // forwards. `trunk serve` does it with the proxy of Trunk.toml.
+        #[cfg(target_arch = "wasm32")]
+        let api = api.with_endpoint(WEB_KEYCHAINS_ENDPOINT);
+        self.backend.set_keychains(api);
         if self.waiting {
             self.activity = Some("Fetching the keys of the log".into());
             self.dispatch(Call::new("flight_reimport", json!({ "which": "pending" })));
@@ -221,12 +230,15 @@ impl ViewerApp {
                     Some(flight) if self.waiting => {
                         self.dispatch(Call::new("flight_select", json!({ "flight": flight })));
                     }
+                    // Still waiting: the settings say why, from the DJI answer
                     _ if self.waiting => {
-                        self.toast(
-                            "The keys of the log could not be fetched: check the key and the network."
-                                .into(),
-                            Tone::Error,
+                        let reason = reimported["pending"][0]["reason"].as_str();
+                        self.settings.note = Some(
+                            reason
+                                .unwrap_or("The keys of the log could not be fetched.")
+                                .to_owned(),
                         );
+                        self.settings.open = true;
                     }
                     _ => {}
                 }
