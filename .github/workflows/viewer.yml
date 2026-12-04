@@ -1,0 +1,93 @@
+name: Viewer
+
+# The flight log viewer, native and web. It depends on the parser and the flight crates, so their
+# changes run it too.
+on:
+  push:
+    branches: [master]
+  pull_request:
+    paths:
+      - apps/viewer/**
+      - crates/flight-*/**
+      - crates/dji-log-parser/**
+      - .cargo/**
+      - Cargo.toml
+      - Cargo.lock
+      - .github/workflows/viewer.yml
+
+# Cancel a running build when a newer commit is pushed to the same branch/PR
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  clippy:
+    name: Clippy (native and wasm)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+          targets: wasm32-unknown-unknown
+      - name: Install the window system libraries
+        run: sudo apt-get update && sudo apt-get install -y libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: viewer-clippy
+      - run: cargo clippy -p dji-log-viewer --all-targets -- -D warnings
+      - run: cargo clippy -p dji-log-viewer --all-targets --target wasm32-unknown-unknown -- -D warnings
+
+  test:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install the window system libraries
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: viewer-test
+      - run: cargo test -p dji-log-viewer
+
+  # The build served on the web, as it will be deployed
+  web:
+    name: Web build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: viewer-web
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: trunk
+      - run: trunk build --release --cargo-profile web-release
+        working-directory: apps/viewer
+      - name: Size of the build
+        working-directory: apps/viewer
+        run: |
+          wasm=$(ls dist/*.wasm)
+          kb=$(( $(wc -c < "$wasm") / 1024 ))
+          gz=$(( $(gzip -9 -c "$wasm" | wc -c) / 1024 ))
+          echo "Viewer wasm: ${kb} KB, ${gz} KB gzipped" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: viewer-web
+          path: apps/viewer/dist
+          retention-days: 14

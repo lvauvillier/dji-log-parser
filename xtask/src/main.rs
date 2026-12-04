@@ -2,7 +2,8 @@
 //!
 //! - `layers`: each crate depends only on crates of lower layers, and no crate below the apps
 //!   depends on a UI crate (egui, eframe, winit…), even through another dependency
-//! - `wasm`: the crates that must run in the browser pass clippy for `wasm32-unknown-unknown`
+//! - `wasm [--exclude <crate>]…`: the crates that must run in the browser pass clippy for
+//!   `wasm32-unknown-unknown`
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::env;
@@ -54,9 +55,9 @@ fn main() -> ExitCode {
     let task = env::args().nth(1);
     let result = match task.as_deref() {
         Some("layers") => layers(),
-        Some("wasm") => wasm(),
+        Some("wasm") => wasm(&env::args().skip(2).collect::<Vec<_>>()),
         _ => {
-            eprintln!("usage: cargo xtask <layers|wasm>");
+            eprintln!("usage: cargo xtask <layers|wasm [--exclude <crate>]…>");
             return ExitCode::FAILURE;
         }
     };
@@ -213,7 +214,8 @@ fn layers() -> Result<(), String> {
     }
 }
 
-fn wasm() -> Result<(), String> {
+fn wasm(args: &[String]) -> Result<(), String> {
+    let packages = wasm_packages(args)?;
     let mut command = Command::new(env::var("CARGO").unwrap_or_else(|_| "cargo".into()));
     command.args([
         "clippy",
@@ -221,7 +223,7 @@ fn wasm() -> Result<(), String> {
         "--target",
         "wasm32-unknown-unknown",
     ]);
-    for package in WASM {
+    for package in &packages {
         command.args(["-p", package]);
     }
     command.args(["--", "-D", "warnings"]);
@@ -229,16 +231,48 @@ fn wasm() -> Result<(), String> {
         .status()
         .map_err(|error| format!("cargo clippy: {error}"))?;
     if status.success() {
-        println!("wasm: {} crates checked", WASM.len());
+        println!("wasm: {} crates checked", packages.len());
         Ok(())
     } else {
         Err("wasm: clippy failed".into())
     }
 }
 
+/// The crates of [`WASM`] but those given with `--exclude`
+fn wasm_packages(args: &[String]) -> Result<Vec<&'static str>, String> {
+    let mut excluded = BTreeSet::new();
+    let mut args = args.iter();
+    while let Some(arg) = args.next() {
+        match (arg.as_str(), args.next()) {
+            ("--exclude", Some(name)) if WASM.contains(&name.as_str()) => {
+                excluded.insert(name.as_str());
+            }
+            ("--exclude", Some(name)) => return Err(format!("wasm: `{name}` is not checked")),
+            _ => return Err(format!("wasm: unexpected `{arg}`")),
+        }
+    }
+    Ok(WASM
+        .iter()
+        .copied()
+        .filter(|name| !excluded.contains(name))
+        .collect())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn wasm_excludes_named_crates_only() {
+        let args = |list: &[&str]| list.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let all = wasm_packages(&[]).unwrap();
+        assert_eq!(all, WASM);
+        let some = wasm_packages(&args(&["--exclude", "dji-log-viewer"])).unwrap();
+        assert_eq!(some.len(), WASM.len() - 1);
+        assert!(!some.contains(&"dji-log-viewer"));
+        assert!(wasm_packages(&args(&["--exclude", "nope"])).is_err());
+        assert!(wasm_packages(&args(&["--exclude"])).is_err());
+    }
 
     fn graph(edges: &[(&str, &str)]) -> Graph {
         let mut dependencies: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
