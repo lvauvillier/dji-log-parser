@@ -10,6 +10,7 @@ use crate::ui::icons::Icon;
 use crate::ui::widgets;
 use crate::units::Units;
 
+mod attitude;
 pub mod charts;
 mod events;
 pub mod map;
@@ -22,6 +23,7 @@ pub enum Pane {
     Map,
     Chart(charts::Chart),
     Telemetry,
+    Attitude,
     Events,
 }
 
@@ -31,6 +33,7 @@ impl Pane {
             Pane::Map => "Map",
             Pane::Chart(chart) => chart.title(),
             Pane::Telemetry => "Telemetry",
+            Pane::Attitude => "Attitude",
             Pane::Events => "Events",
         }
     }
@@ -41,13 +44,14 @@ impl Pane {
             Pane::Chart(charts::Chart::States) => Icon::Lanes,
             Pane::Chart(_) => Icon::Chart,
             Pane::Telemetry => Icon::Gauge,
+            Pane::Attitude => Icon::Aircraft,
             Pane::Events => Icon::List,
         }
     }
 }
 
 /// The first layout: the map above the charts, in a grid of two columns, and the states on the
-/// left; telemetry and events on the right
+/// left; the attitude above telemetry and events on the right
 pub fn default_layout() -> egui_tiles::Tree<Pane> {
     let mut tiles = Tiles::default();
     let map = tiles.insert_pane(Pane::Map);
@@ -64,7 +68,9 @@ pub fn default_layout() -> egui_tiles::Tree<Pane> {
     let events = tiles.insert_pane(Pane::Events);
     let states = tiles.insert_pane(Pane::Chart(charts::Chart::States));
     let left = tiles.insert_vertical_tile(vec![map, charts, states]);
-    let right = tiles.insert_tab_tile(vec![telemetry, events]);
+    let attitude = tiles.insert_pane(Pane::Attitude);
+    let tabs = tiles.insert_tab_tile(vec![telemetry, events]);
+    let right = tiles.insert_vertical_tile(vec![attitude, tabs]);
     let root = tiles.insert_horizontal_tile(vec![left, right]);
     if let Some(egui_tiles::Tile::Container(egui_tiles::Container::Linear(linear))) =
         tiles.get_mut(left)
@@ -78,6 +84,12 @@ pub fn default_layout() -> egui_tiles::Tree<Pane> {
     {
         linear.shares.set_share(left, 3.0);
         linear.shares.set_share(right, 1.0);
+    }
+    if let Some(egui_tiles::Tile::Container(egui_tiles::Container::Linear(linear))) =
+        tiles.get_mut(right)
+    {
+        linear.shares.set_share(attitude, 1.0);
+        linear.shares.set_share(tabs, 2.2);
     }
     egui_tiles::Tree::new(egui::Id::unique("panels"), root, tiles)
 }
@@ -119,6 +131,7 @@ impl Behavior<Pane> for Panels<'_> {
                     self.calls,
                     *chart,
                 ),
+                (Pane::Attitude, Some(flight)) => attitude::ui(ui, flight, self.session.playhead()),
                 (Pane::Telemetry, Some(flight)) => {
                     telemetry::ui(ui, flight, self.session, self.units)
                 }
