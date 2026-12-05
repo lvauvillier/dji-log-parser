@@ -60,24 +60,27 @@ impl ColorBy {
 /// What the map shows under the track
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub enum Basemap {
-    /// Streets and places in the theme's colors, with the relief
-    #[default]
+    /// Streets and places in the theme's colors
     Map,
+    /// The map with the relief: hill shading and contour lines
+    #[default]
+    Terrain,
     /// Aerial imagery
     Satellite,
 }
 
 impl Basemap {
-    const ALL: [Basemap; 2] = [Basemap::Map, Basemap::Satellite];
+    const ALL: [Basemap; 3] = [Basemap::Map, Basemap::Terrain, Basemap::Satellite];
 
     fn label(self) -> &'static str {
         match self {
             Basemap::Map => "Map",
+            Basemap::Terrain => "Terrain",
             Basemap::Satellite => "Satellite",
         }
     }
 
-    /// From the name given at launch, for screenshots: map or satellite
+    /// From the name given at launch, for screenshots: map, terrain or satellite
     #[cfg_attr(
         target_arch = "wasm32",
         expect(dead_code, reason = "no launch options on the web")
@@ -85,6 +88,7 @@ impl Basemap {
     pub fn from_name(name: &str) -> Option<Basemap> {
         match name {
             "map" => Some(Basemap::Map),
+            "terrain" => Some(Basemap::Terrain),
             "satellite" => Some(Basemap::Satellite),
             _ => None,
         }
@@ -124,6 +128,7 @@ pub struct MapView {
     pub basemap: Basemap,
     memory: MapMemory,
     color_by: ColorBy,
+    /// Whether the style of the vector tiles draws the relief
     relief: bool,
     /// Only the part of the track flown up to the playhead
     flown_only: bool,
@@ -160,7 +165,7 @@ impl MapView {
     )]
     pub fn is_loading(&self) -> bool {
         match self.basemap {
-            Basemap::Map => self.tiles.stats().in_progress > 0,
+            Basemap::Map | Basemap::Terrain => self.tiles.stats().in_progress > 0,
             Basemap::Satellite => self.satellite.stats().in_progress > 0,
         }
     }
@@ -362,6 +367,10 @@ pub fn ui(ui: &mut Ui, view: &mut MapView, session: &Session, units: Units, call
     {
         view.track = Some(Track::new(flight, view.color_by));
     }
+    let relief = view.basemap == Basemap::Terrain;
+    if relief != view.relief {
+        view.set_relief(relief);
+    }
     let size = ui.available_size();
     if new_flight {
         fit(view, size);
@@ -384,7 +393,7 @@ pub fn ui(ui: &mut Ui, view: &mut MapView, session: &Session, units: Units, call
         return;
     };
     let attributions = match basemap {
-        Basemap::Map => tiles.attributions(),
+        Basemap::Map | Basemap::Terrain => tiles.attributions(),
         Basemap::Satellite => vec![satellite.attribution()],
     };
     let mut seek = None;
@@ -397,7 +406,7 @@ pub fn ui(ui: &mut Ui, view: &mut MapView, session: &Session, units: Units, call
     });
     let map = Map::new(None, memory, center);
     let map = match basemap {
-        Basemap::Map => map.with_layer(tiles, 1.0),
+        Basemap::Map | Basemap::Terrain => map.with_layer(tiles, 1.0),
         Basemap::Satellite => map.with_layer(satellite, 1.0),
     };
     let map = map
@@ -442,68 +451,61 @@ pub fn ui(ui: &mut Ui, view: &mut MapView, session: &Session, units: Units, call
     controls(ui, view, map);
 }
 
-/// The buttons over the map's top-right corner
+/// The choices over the map's top-right corner
 fn controls(ui: &mut Ui, view: &mut MapView, map: Rect) {
     let area = map.shrink(10.0);
     let mut fit_clicked = false;
-    let mut relief = view.relief;
-    let mut flown_only = view.flown_only;
-    let mut sticks = view.sticks;
     ui.scope_builder(
         UiBuilder::new()
             .max_rect(area)
             .layout(Layout::right_to_left(Align::Min)),
         |ui| {
             overlay_frame().show(ui, |ui| {
+                // A row as high as its controls, so that the margin is the same on all four sides
+                ui.spacing_mut().interact_size.y = widgets::COMPACT_HEIGHT;
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 2.0;
-                    let labels: Vec<&str> = ColorBy::ALL.iter().map(|c| c.label()).collect();
+                    // From the right
+                    if let Some(index) = widgets::dropdown(
+                        ui,
+                        "map_sticks",
+                        &["Sticks", "No sticks"],
+                        usize::from(!view.sticks),
+                    ) {
+                        view.sticks = index == 0;
+                    }
+                    // The whole track, or only the part flown up to the playhead
+                    if let Some(index) = widgets::dropdown(
+                        ui,
+                        "map_track",
+                        &["Full track", "Flown track"],
+                        usize::from(view.flown_only),
+                    ) {
+                        view.flown_only = index == 1;
+                    }
+                    let labels = ColorBy::ALL.map(ColorBy::label);
                     let selected = ColorBy::ALL
                         .iter()
                         .position(|&c| c == view.color_by)
                         .unwrap_or(0);
-                    if let Some(index) = widgets::segmented(ui, &labels, selected) {
+                    if let Some(index) = widgets::dropdown(ui, "map_color", &labels, selected) {
                         view.color_by = ColorBy::ALL[index];
                     }
-                    ui.add_space(4.0);
-                    if widgets::toggle_text(ui, "Sticks", sticks).clicked() {
-                        sticks = !sticks;
-                    }
-                    ui.add_space(4.0);
-                    // The whole track, or only the part flown up to the playhead
-                    if let Some(index) =
-                        widgets::segmented(ui, &["Full", "Flown"], usize::from(flown_only))
-                    {
-                        flown_only = index == 1;
-                    }
-                    ui.add_space(4.0);
-                    let labels: Vec<&str> = Basemap::ALL.iter().map(|b| b.label()).collect();
+                    let labels = Basemap::ALL.map(Basemap::label);
                     let selected = Basemap::ALL
                         .iter()
                         .position(|&b| b == view.basemap)
                         .unwrap_or(0);
-                    if let Some(index) = widgets::segmented(ui, &labels, selected) {
+                    if let Some(index) = widgets::dropdown(ui, "map_basemap", &labels, selected) {
                         view.basemap = Basemap::ALL[index];
                     }
-                    ui.add_space(4.0);
-                    // The relief is drawn on the vector map only
-                    if view.basemap == Basemap::Map
-                        && widgets::toggle_icon(ui, Icon::Relief, "Relief", relief).clicked()
-                    {
-                        relief = !relief;
-                    }
-                    if widgets::icon_button(ui, Icon::Fit, "Fit the track").clicked() {
+                    if widgets::compact_icon_button(ui, Icon::Fit, "Fit the track").clicked() {
                         fit_clicked = true;
                     }
                 });
             });
         },
     );
-    view.flown_only = flown_only;
-    view.sticks = sticks;
-    if relief != view.relief {
-        view.set_relief(relief);
-    }
     if fit_clicked {
         fit(view, map.size());
     }
@@ -513,8 +515,9 @@ fn overlay_frame() -> Frame {
     Frame::new()
         .fill(theme::PANEL.gamma_multiply(0.92))
         .stroke(Stroke::new(1.0, theme::LINE))
-        .corner_radius(CornerRadius::same(theme::CONTROL_RADIUS + 2))
-        .inner_margin(Margin::same(2))
+        // The radius of the controls inside, plus the margin, so that their washes follow it
+        .corner_radius(CornerRadius::same(theme::CONTROL_RADIUS + 3))
+        .inner_margin(Margin::same(3))
 }
 
 /// Centers the map on the track, zoomed so that the whole track shows
@@ -799,17 +802,19 @@ fn legend(ui: &mut Ui, map: Rect, track: &Track, units: Units) {
             .max_rect(area)
             .layout(Layout::bottom_up(Align::Min)),
         |ui| {
+            // As high as the controls at the top, and in their type
             overlay_frame()
-                .inner_margin(Margin::symmetric(8, 6))
+                .inner_margin(Margin::symmetric(8, 3))
                 .show(ui, |ui| {
+                    ui.spacing_mut().interact_size.y = widgets::COMPACT_HEIGHT;
                     ui.horizontal(|ui| {
                         ui.spacing_mut().item_spacing.x = 6.0;
-                        let font = theme::mono(11.0);
-                        ui.label(widgets::caps(
-                            track.color_by.label(),
-                            font.clone(),
-                            theme::INK_2,
-                        ));
+                        let font = theme::mono(12.0);
+                        ui.label(
+                            egui::RichText::new(track.color_by.label())
+                                .font(font.clone())
+                                .color(theme::INK_3),
+                        );
                         let label = |v: f32| match track.quantity {
                             Some(q) => format!(
                                 "{} {}",
@@ -821,7 +826,7 @@ fn legend(ui: &mut Ui, map: Rect, track: &Track, units: Units) {
                         ui.label(
                             egui::RichText::new(label(lo))
                                 .font(font.clone())
-                                .color(theme::INK_3),
+                                .color(theme::INK_2),
                         );
                         let (bar, _) =
                             ui.allocate_exact_size(vec2(96.0, 6.0), egui::Sense::hover());
@@ -838,7 +843,7 @@ fn legend(ui: &mut Ui, map: Rect, track: &Track, units: Units) {
                         ui.label(
                             egui::RichText::new(label(hi))
                                 .font(font)
-                                .color(theme::INK_3),
+                                .color(theme::INK_2),
                         );
                     });
                 });

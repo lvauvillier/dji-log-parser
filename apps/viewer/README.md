@@ -41,4 +41,4 @@ VIEWER_SCREENSHOT=viewer.png cargo run -p dji-log-viewer
 
 The screenshot is taken once the log is open, the map drawn and the layout settled. It never reads the system keychain, which would ask to allow each new build: an encrypted log needs `DJI_API_KEY`.
 
-`VIEWER_UNITS` shows the values in other units: `metric` (the default), `kmh` or `imperial`. `VIEWER_BASEMAP` shows the map as `map` (the default) or `satellite`. A screenshot run saves neither its choices nor its window size.
+`VIEWER_UNITS` shows the values in other units: `metric` (the default), `kmh` or `imperial`. `VIEWER_BASEMAP` shows the map as `map`, `terrain` (the default) or `satellite`. A screenshot run saves neither its choices nor its window size.

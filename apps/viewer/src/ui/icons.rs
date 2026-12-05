@@ -21,7 +21,6 @@ pub enum Icon {
     Warning,
     Close,
     Aircraft,
-    Relief,
     Fit,
     /// Lanes of spans, for the states
     Lanes,
@@ -138,16 +137,6 @@ pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
             ring(5.5, 18.5, 3.0),
             ring(18.5, 18.5, 3.0),
             filled(&[(10.0, 10.0), (14.0, 10.0), (14.0, 14.0), (10.0, 14.0)]),
-        ],
-        Icon::Relief => vec![
-            closed(&[
-                (2.5, 19.0),
-                (9.0, 7.0),
-                (13.0, 13.5),
-                (16.0, 9.5),
-                (21.5, 19.0),
-            ]),
-            line(&[(7.0, 10.5), (9.0, 12.0), (11.0, 10.5)]),
         ],
         Icon::Fit => vec![
             line(&[(4.0, 9.0), (4.0, 4.0), (9.0, 4.0)]),

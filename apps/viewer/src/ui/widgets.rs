@@ -77,9 +77,22 @@ pub fn button(ui: &mut Ui, kind: Kind, icon: Option<Icon>, label: &str) -> Respo
     response.on_hover_cursor(CursorIcon::PointingHand)
 }
 
+/// The height of the compact controls that sit side by side in a bar: dropdowns and small icon
+/// buttons
+pub const COMPACT_HEIGHT: f32 = theme::CONTROL_HEIGHT - 6.0;
+
 /// An icon with a wash on hover, and its tooltip
 pub fn icon_button(ui: &mut Ui, icon: Icon, tooltip: &str) -> Response {
-    let size = Vec2::splat(theme::CONTROL_HEIGHT);
+    icon_button_sized(ui, icon, tooltip, theme::CONTROL_HEIGHT)
+}
+
+/// An icon button as high as the dropdowns beside it
+pub fn compact_icon_button(ui: &mut Ui, icon: Icon, tooltip: &str) -> Response {
+    icon_button_sized(ui, icon, tooltip, COMPACT_HEIGHT)
+}
+
+fn icon_button_sized(ui: &mut Ui, icon: Icon, tooltip: &str, side: f32) -> Response {
+    let size = Vec2::splat(side);
     let (rect, response) = ui.allocate_exact_size(size, Sense::click());
     let enabled = ui.is_enabled();
     response.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, tooltip));
@@ -110,78 +123,151 @@ pub fn icon_button(ui: &mut Ui, icon: Icon, tooltip: &str) -> Response {
         .on_hover_text(tooltip)
 }
 
-/// An icon button that stays lit while on
-pub fn toggle_icon(ui: &mut Ui, icon: Icon, tooltip: &str, on: bool) -> Response {
-    let size = Vec2::splat(theme::CONTROL_HEIGHT - 4.0);
-    let (rect, response) = ui.allocate_exact_size(size, Sense::click());
-    let enabled = ui.is_enabled();
-    response.widget_info(|| WidgetInfo::selected(Role::CheckBox, enabled, on, tooltip));
-    if ui.is_rect_visible(rect) {
-        let painter = ui.painter();
-        let radius = CornerRadius::same(theme::CONTROL_RADIUS);
-        if on {
-            painter.rect_filled(rect, radius, theme::CONTROLS);
-        } else if response.hovered() {
-            painter.rect_filled(rect, radius, theme::WASH_HOVER);
-        }
-        let ink = if on || response.hovered() {
-            theme::INK
-        } else {
-            theme::INK_3
-        };
-        let icon_rect = egui::Rect::from_center_size(rect.center(), Vec2::splat(theme::ICON_SIZE));
-        icons::paint(painter, icon_rect, icon, faded(ink, enabled));
-    }
-    response
-        .on_hover_cursor(CursorIcon::PointingHand)
-        .on_hover_text(tooltip)
-}
-
 /// One choice in a list that opens on a click, for choices too many to show side by side.
 /// Returns the newly chosen index.
 pub fn dropdown(ui: &mut Ui, id: &str, options: &[&str], selected: usize) -> Option<usize> {
+    const HEIGHT: f32 = COMPACT_HEIGHT;
+    const PAD: f32 = 8.0;
+    const CHEVRON: f32 = 7.0;
+    const CHECK: f32 = 9.0;
     let font = theme::mono(12.0);
-    let text = |label: &str| egui::RichText::new(label).font(font.clone());
+    let layout = |ui: &Ui, label: &str| {
+        ui.painter()
+            .layout_no_wrap(label.to_owned(), font.clone(), Color32::PLACEHOLDER)
+    };
+    let current = options.get(selected).copied().unwrap_or("");
+    // The button fits the current choice; the list, the longest one
+    let widest = options
+        .iter()
+        .map(|label| layout(ui, label).size().x)
+        .fold(0.0, f32::max);
+    let width = PAD + layout(ui, current).size().x + 6.0 + CHEVRON + PAD;
+    let list_width = (PAD + widest + 10.0 + CHECK + PAD).max(width);
+    let (rect, response) = ui.allocate_exact_size(Vec2::new(width, HEIGHT), Sense::click());
+    let response = response.with_new_rect(rect);
+    let enabled = ui.is_enabled();
+    response.widget_info(|| WidgetInfo::labeled(Role::ComboBox, enabled, current));
+    let popup_id = ui.make_persistent_id(id);
+    let open = egui::Popup::is_id_open(ui.ctx(), popup_id);
+
+    if ui.is_rect_visible(rect) {
+        let painter = ui.painter();
+        let radius = CornerRadius::same(theme::CONTROL_RADIUS);
+        if open {
+            painter.rect_filled(rect, radius, theme::WASH_HOVER);
+        } else if response.hovered() || response.has_focus() {
+            painter.rect_filled(rect, radius, theme::WASH);
+        }
+        if response.has_focus() {
+            painter.rect_stroke(
+                rect,
+                radius,
+                Stroke::new(1.0, theme::ACCENT),
+                StrokeKind::Outside,
+            );
+        }
+        let lit = open || response.hovered();
+        let ink = faded(if lit { theme::INK } else { theme::INK_2 }, enabled);
+        let galley = layout(ui, current);
+        let painter = ui.painter();
+        painter.galley(
+            egui::pos2(rect.left() + PAD, rect.center().y - galley.size().y / 2.0),
+            galley,
+            ink,
+        );
+        chevron(
+            painter,
+            egui::pos2(rect.right() - PAD - CHEVRON / 2.0, rect.center().y),
+            faded(if lit { theme::INK_2 } else { theme::INK_3 }, enabled),
+        );
+    }
+
     let mut chosen = None;
-    egui::ComboBox::from_id_salt(id)
-        .selected_text(text(options.get(selected).copied().unwrap_or("")).color(theme::INK))
-        .width(64.0)
-        .height(f32::INFINITY)
-        .show_ui(ui, |ui| {
+    egui::Popup::menu(&response)
+        .id(popup_id)
+        .gap(2.0)
+        .width(list_width)
+        // Opens toward the middle of the window, so that a list wider than its button stays in
+        .align(if rect.center().x > ui.ctx().content_rect().center().x {
+            egui::RectAlign::BOTTOM_END
+        } else {
+            egui::RectAlign::BOTTOM_START
+        })
+        .frame(
+            egui::Frame::new()
+                .fill(theme::PANEL)
+                .stroke(Stroke::new(1.0, theme::LINE))
+                // The same margin as between the rows, and corners that follow theirs
+                .corner_radius(CornerRadius::same(theme::CONTROL_RADIUS + 3))
+                .inner_margin(egui::Margin::same(3))
+                .shadow(theme::SHADOW),
+        )
+        .show(|ui| {
+            ui.spacing_mut().item_spacing = Vec2::new(0.0, 3.0);
+            let row_width = ui.available_width().max(list_width - 6.0);
             for (index, label) in options.iter().enumerate() {
-                if ui
-                    .selectable_label(index == selected, text(label))
-                    .clicked()
-                    && index != selected
-                {
+                let is_selected = index == selected;
+                let (row, response) =
+                    ui.allocate_exact_size(Vec2::new(row_width, HEIGHT), Sense::click());
+                response.widget_info(|| {
+                    WidgetInfo::selected(Role::ListBoxOption, true, is_selected, *label)
+                });
+                let painter = ui.painter();
+                let radius = CornerRadius::same(theme::CONTROL_RADIUS);
+                if response.hovered() {
+                    painter.rect_filled(row, radius, theme::WASH_HOVER);
+                }
+                if is_selected {
+                    // A check on the right marks the current choice
+                    check(
+                        painter,
+                        egui::pos2(row.right() - PAD - CHECK / 2.0, row.center().y),
+                        theme::INK_2,
+                    );
+                }
+                let ink = if is_selected || response.hovered() {
+                    theme::INK
+                } else {
+                    theme::INK_2
+                };
+                let galley = layout(ui, label);
+                ui.painter().galley(
+                    egui::pos2(row.left() + PAD, row.center().y - galley.size().y / 2.0),
+                    galley,
+                    ink,
+                );
+                if response.on_hover_cursor(CursorIcon::PointingHand).clicked() && !is_selected {
                     chosen = Some(index);
                 }
             }
         });
+    response.on_hover_cursor(CursorIcon::PointingHand);
     chosen
 }
 
-/// A label turned on or off, drawn as one segment of [`segmented`]
-pub fn toggle_text(ui: &mut Ui, label: &str, on: bool) -> Response {
-    let font = theme::mono(12.0);
-    let galley = ui
-        .painter()
-        .layout_no_wrap(label.to_owned(), font, Color32::PLACEHOLDER);
-    let height = theme::CONTROL_HEIGHT - 4.0;
-    let size = Vec2::new(galley.size().x + 16.0, height);
-    let (rect, response) = ui.allocate_exact_size(size, Sense::click());
-    response.widget_info(|| WidgetInfo::selected(Role::CheckBox, true, on, label));
-    let radius = CornerRadius::same(theme::CONTROL_RADIUS);
-    let painter = ui.painter();
-    painter.rect_filled(rect, radius, theme::SUNKEN);
-    if on {
-        painter.rect_filled(rect.shrink(2.0), radius, theme::CONTROLS);
-    } else if response.hovered() {
-        painter.rect_filled(rect.shrink(2.0), radius, theme::WASH);
-    }
-    let ink = if on { theme::INK } else { theme::INK_3 };
-    painter.galley(rect.center() - galley.size() / 2.0, galley, ink);
-    response.on_hover_cursor(CursorIcon::PointingHand)
+/// A small check mark centered on a point, drawn like the chevron
+fn check(painter: &egui::Painter, center: egui::Pos2, color: Color32) {
+    painter.line(
+        vec![
+            center + Vec2::new(-4.5, 0.0),
+            center + Vec2::new(-1.5, 3.0),
+            center + Vec2::new(4.5, -3.0),
+        ],
+        Stroke::new(1.5, color),
+    );
+}
+
+/// A small downward chevron centered on a point
+fn chevron(painter: &egui::Painter, center: egui::Pos2, color: Color32) {
+    let half = Vec2::new(3.5, 2.0);
+    painter.line(
+        vec![
+            center + Vec2::new(-half.x, -half.y),
+            center + Vec2::new(0.0, half.y),
+            center + Vec2::new(half.x, -half.y),
+        ],
+        Stroke::new(1.5, color),
+    );
 }
 
 /// One choice among a few, side by side. Returns the newly chosen index.

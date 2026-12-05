@@ -14,7 +14,8 @@ All notable changes to the viewer are documented in this file. The viewer has it
 - Attitude: a panel of the aircraft at the playhead drawn in 3D, seen from behind so that its pitch and roll show, over a compass ring that turns with its heading, with its camera as a pinhole aimed by the gimbal, and the pitch, roll, heading and gimbal pitch under it
 - Timeline tooltips: the time under the pointer, or the event near it in the color of its severity, at once and while dragging, with a mark on the bar; no more ticks of the events above the bar nor bands of the flight phases
 - Playback speed: chosen in a dropdown, from 0.25× to 10×
-- Satellite: Esri World Imagery under the track, chosen next to the map and kept between launches, with its credit
+- Map controls: dropdowns for the basemap, the colors of the track, the part of it shown and the sticks
+- Basemap: Map, Terrain (the map with its relief) or Satellite from Esri World Imagery with its credit, chosen over the map and kept between launches
 - Track: a dashed line in its colors across the gaps in the log, when the radio drops frames, and across frames without position: the aircraft went from one side to the other by a way the log does not tell
-- Flown part: Full or Flown over the map, the whole track or only up to the playhead, growing while it plays
-- Sticks: the two sticks of the remote controller at the playhead over the bottom of the map, as in mode 2, shown or hidden over the map and kept between launches
+- Flown part: the full track or only the part flown up to the playhead, growing while it plays
+- Sticks: the two sticks of the remote controller at the playhead over the bottom of the map, as in mode 2, shown or hidden and kept between launches
