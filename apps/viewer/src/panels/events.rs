@@ -7,7 +7,7 @@ use serde_json::json;
 
 use crate::theme;
 
-const ROW_HEIGHT: f32 = 28.0;
+const ROW_HEIGHT: f32 = 22.0;
 
 pub fn ui(ui: &mut Ui, flight: &FlightLog, playhead: f64, calls: &mut Vec<Call>) {
     let start = flight.timeline.t.first().copied().unwrap_or(0.0);
@@ -16,6 +16,7 @@ pub fn ui(ui: &mut Ui, flight: &FlightLog, playhead: f64, calls: &mut Vec<Call>)
         .events
         .partition_point(|e| e.t <= playhead)
         .checked_sub(1);
+    ui.spacing_mut().item_spacing.y = 2.0;
     egui::ScrollArea::vertical().auto_shrink(false).show_rows(
         ui,
         ROW_HEIGHT,
@@ -52,25 +53,24 @@ fn row(ui: &mut Ui, event: &Event, since_start: f64, current: bool) -> bool {
         Severity::Critical => theme::ERROR,
     };
     let y = rect.center().y;
-    painter.circle_filled(egui::pos2(rect.left() + 8.0, y), 3.0, color);
+    painter.circle_filled(egui::pos2(rect.left() + 7.0, y), 2.5, color);
     painter.text(
-        egui::pos2(rect.left() + 20.0, y),
+        egui::pos2(rect.left() + 16.0, y),
         Align2::LEFT_CENTER,
         crate::shell::clock(since_start),
         theme::mono(12.0),
         theme::INK_3,
     );
     let text_rect = rect
-        .with_min_x(rect.left() + 72.0)
+        .with_min_x(rect.left() + 62.0)
         .shrink2(Vec2::new(0.0, 2.0));
-    let galley = painter.layout(
-        text.to_owned(),
-        theme::body(13.0),
-        theme::INK,
-        text_rect.width(),
-    );
-    painter.with_clip_rect(text_rect).galley(
-        egui::pos2(text_rect.left(), y - 8.0),
+    // One line, cut with an ellipsis: the whole text is in the tooltip
+    let mut job =
+        egui::text::LayoutJob::simple_singleline(text.to_owned(), theme::body(13.0), theme::INK);
+    job.wrap = egui::text::TextWrapping::truncate_at_width(text_rect.width());
+    let galley = painter.layout_job(job);
+    painter.galley(
+        egui::pos2(text_rect.left(), y - galley.size().y / 2.0),
         galley,
         theme::INK,
     );

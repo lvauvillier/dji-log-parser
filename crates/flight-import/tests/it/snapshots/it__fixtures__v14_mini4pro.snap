@@ -9,7 +9,7 @@ expression: digest(& import(stringify! (v14_mini4pro)))
     "takeoffs": 1,
     "tips": 9,
     "videos": 0,
-    "warnings": 2
+    "warnings": 3
   },
   "frames": 1082,
   "gaps": 0,
@@ -155,6 +155,6 @@ expression: digest(& import(stringify! (v14_mini4pro)))
     ],
     "takeoffs": 1,
     "videos": 0,
-    "warnings": 2
+    "warnings": 3
   }
 }

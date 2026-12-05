@@ -7,9 +7,9 @@ expression: digest(& import(stringify! (v10_phantom4pro)))
     "landings": 1,
     "photos": 0,
     "takeoffs": 1,
-    "tips": 5,
+    "tips": 6,
     "videos": 0,
-    "warnings": 5
+    "warnings": 7
   },
   "frames": 172,
   "gaps": 7,
@@ -152,6 +152,6 @@ expression: digest(& import(stringify! (v10_phantom4pro)))
     ],
     "takeoffs": 1,
     "videos": 0,
-    "warnings": 5
+    "warnings": 7
   }
 }

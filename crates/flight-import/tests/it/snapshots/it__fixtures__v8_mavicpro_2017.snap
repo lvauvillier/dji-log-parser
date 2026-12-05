@@ -7,7 +7,7 @@ expression: digest(& import(stringify! (v8_mavicpro_2017)))
     "landings": 0,
     "photos": 2,
     "takeoffs": 1,
-    "tips": 17,
+    "tips": 20,
     "videos": 2,
     "warnings": 4
   },

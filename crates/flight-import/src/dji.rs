@@ -515,16 +515,12 @@ fn events(frames: &[Frame]) -> Vec<Event> {
         let fell = |on: fn(&Frame) -> bool| !on(frame) && previous.is_some_and(on);
 
         // The parser resets tips, warnings and the photo flag at each frame
-        if !frame.app.tip.is_empty() {
-            push(t, EventKind::Tip, Severity::Info, Some(&frame.app.tip));
+        // The parser joins the messages of a frame with `; `: each is an event
+        for tip in messages(&frame.app.tip) {
+            push(t, EventKind::Tip, Severity::Info, Some(tip));
         }
-        if !frame.app.warn.is_empty() {
-            push(
-                t,
-                EventKind::Warning,
-                Severity::Warning,
-                Some(&frame.app.warn),
-            );
+        for warning in messages(&frame.app.warn) {
+            push(t, EventKind::Warning, Severity::Warning, Some(warning));
         }
         if frame.camera.is_photo {
             push(t, EventKind::Photo, Severity::Info, None);
@@ -544,6 +540,11 @@ fn events(frames: &[Frame]) -> Vec<Event> {
         previous = Some(frame);
     }
     events
+}
+
+/// The messages the parser joined in one text
+fn messages(text: &str) -> impl Iterator<Item = &str> {
+    text.split("; ").map(str::trim).filter(|m| !m.is_empty())
 }
 
 fn meta(log: &DJILog, frames: &[Frame]) -> LogMeta {

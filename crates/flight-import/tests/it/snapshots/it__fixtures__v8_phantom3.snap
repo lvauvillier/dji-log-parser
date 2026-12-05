@@ -7,7 +7,7 @@ expression: digest(& import(stringify! (v8_phantom3)))
     "landings": 1,
     "photos": 0,
     "takeoffs": 1,
-    "tips": 5,
+    "tips": 7,
     "videos": 1,
     "warnings": 0
   },
