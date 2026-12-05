@@ -71,6 +71,8 @@ expression: digest(& import(stringify! (v11_spark)))
     "Gimbal(Pitch)",
     "Gimbal(Roll)",
     "Gimbal(Yaw)",
+    "HomeLatitude",
+    "HomeLongitude",
     "DistanceToHome",
     "DistanceTraveled",
     "Battery(Total, ChargeLevel)",

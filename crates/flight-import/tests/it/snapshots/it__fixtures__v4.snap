@@ -70,6 +70,8 @@ expression: digest(& import(stringify! (v4)))
     "Attitude(Roll)",
     "Attitude(Yaw)",
     "Gimbal(Yaw)",
+    "HomeLatitude",
+    "HomeLongitude",
     "DistanceToHome",
     "DistanceTraveled",
     "Battery(Total, ChargeLevel)",

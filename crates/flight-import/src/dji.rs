@@ -114,6 +114,13 @@ fn has_position(frame: &Frame) -> bool {
     !null_island && latitude.abs() <= 90.0 && longitude.abs() <= 180.0
 }
 
+/// The home point is known once recorded, at a position out of null island
+fn has_home(frame: &Frame) -> bool {
+    let (latitude, longitude) = (frame.home.latitude, frame.home.longitude);
+    let null_island = latitude.abs() < NO_POSITION && longitude.abs() < NO_POSITION;
+    !null_island && latitude.abs() <= 90.0 && longitude.abs() <= 180.0
+}
+
 /// Degrees from 0 under which a latitude and longitude both mean no position: about 10 cm
 const NO_POSITION: f64 = 1e-6;
 
@@ -331,6 +338,18 @@ fn series(frames: &[Frame]) -> BTreeMap<Channel, Series> {
         };
         map.insert(Channel::Latitude, position(|f| f.osd.latitude));
         map.insert(Channel::Longitude, position(|f| f.osd.longitude));
+    }
+    if frames.iter().any(has_home) {
+        let home = |value: fn(&Frame) -> f64| {
+            Series::F64(
+                frames
+                    .iter()
+                    .map(|f| if has_home(f) { value(f) } else { f64::NAN })
+                    .collect(),
+            )
+        };
+        map.insert(Channel::HomeLatitude, home(|f| f.home.latitude));
+        map.insert(Channel::HomeLongitude, home(|f| f.home.longitude));
     }
     map
 }

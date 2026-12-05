@@ -72,6 +72,8 @@ expression: digest(& import(stringify! (v8_mavicpro_2017)))
     "Attitude(Yaw)",
     "Gimbal(Pitch)",
     "Gimbal(Yaw)",
+    "HomeLatitude",
+    "HomeLongitude",
     "DistanceToHome",
     "DistanceTraveled",
     "Battery(Total, ChargeLevel)",

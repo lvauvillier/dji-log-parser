@@ -36,6 +36,10 @@ pub enum Channel {
     Gimbal(Angle),
 
     // Home
+    /// Degrees, NaN until the home point is recorded; it can move during a flight
+    HomeLatitude,
+    /// Degrees, NaN until the home point is recorded
+    HomeLongitude,
     /// Meters, horizontal
     DistanceToHome,
     /// Meters, horizontal, since the start of the log
@@ -259,7 +263,7 @@ impl Channel {
     pub fn info(&self) -> ChannelInfo {
         use Channel::*;
         let (quantity, precision) = match self {
-            Latitude | Longitude => (Quantity::Coordinate, 7),
+            Latitude | Longitude | HomeLatitude | HomeLongitude => (Quantity::Coordinate, 7),
             HeightAboveTakeoff | AltitudeMsl | VisionHeight | DistanceToHome | DistanceTraveled => {
                 (Quantity::Length, 1)
             }
@@ -346,6 +350,8 @@ impl Channel {
             DirectionOfTravel => "Direction of travel".into(),
             Attitude(angle) => format!("{angle:?}"),
             Gimbal(angle) => format!("Gimbal {}", format!("{angle:?}").to_lowercase()),
+            HomeLatitude => "Home latitude".into(),
+            HomeLongitude => "Home longitude".into(),
             DistanceToHome => "Distance to home".into(),
             DistanceTraveled => "Distance traveled".into(),
             Battery(id, channel) => {

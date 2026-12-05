@@ -1,5 +1,5 @@
 //! The map: a vector basemap in the theme's colors, the track colored by a channel, the takeoff
-//! and landing points, and the aircraft at the playhead. A click on the track moves the playhead.
+//! and landing points, the home point and the aircraft at the playhead. A click on the track moves the playhead.
 
 use std::sync::Arc;
 
@@ -311,7 +311,10 @@ pub fn ui(ui: &mut Ui, view: &mut MapView, session: &Session, units: Units, call
         .show(ui, |ui, response, projector, _memory| {
             let painter = ui.painter().with_clip_rect(response.rect);
             draw_track(&painter, projector, track, playhead);
-            draw_events(&painter, projector, flight);
+            draw_events(&painter, projector, flight, track);
+            if let Some(home) = home_at(flight, playhead) {
+                draw_home(&painter, projector.project(home).to_pos2());
+            }
             if let Some((position, heading)) = aircraft {
                 let at = projector.project(position).to_pos2();
                 draw_aircraft(&painter, at, heading);
@@ -430,6 +433,25 @@ fn middle(a: Position, b: Position) -> Position {
     lon_lat((a.x() + b.x()) / 2.0, lat)
 }
 
+/// The home point at a time: it can move during a flight
+fn home_at(flight: &FlightLog, t: f64) -> Option<Position> {
+    let lat = flight.value_at(Channel::HomeLatitude, t)?;
+    let lon = flight.value_at(Channel::HomeLongitude, t)?;
+    (!lat.is_nan() && !lon.is_nan()).then(|| lon_lat(lon, lat))
+}
+
+/// An H in a circle of the size and style of the takeoff and landing points, in the yellow of
+/// the DJI apps' home point
+fn draw_home(painter: &egui::Painter, at: Pos2) {
+    painter.circle(at, 7.0, theme::WARNING, Stroke::new(1.5, theme::SUNKEN));
+    let ink = Stroke::new(1.5, theme::SUNKEN);
+    let (x0, x1) = (at.x - 2.5, at.x + 2.5);
+    let (y0, y1) = (at.y - 3.0, at.y + 3.0);
+    painter.line_segment([egui::pos2(x0, y0), egui::pos2(x0, y1)], ink);
+    painter.line_segment([egui::pos2(x1, y0), egui::pos2(x1, y1)], ink);
+    painter.line_segment([egui::pos2(x0, at.y), egui::pos2(x1, at.y)], ink);
+}
+
 /// The position and heading of the aircraft at a time
 fn aircraft_at(flight: &FlightLog, t: f64) -> Option<(Position, Option<f32>)> {
     let lat = flight.value_at(Channel::Latitude, t)?;
@@ -509,15 +531,24 @@ fn draw_track(painter: &egui::Painter, projector: &Projector, track: &Track, pla
     painter.extend(shapes);
 }
 
-/// Takeoff and landing points
-fn draw_events(painter: &egui::Painter, projector: &Projector, flight: &FlightLog) {
+/// Takeoff and landing points. A takeoff before the GNSS fix has no position yet: it is drawn at
+/// the first position after it, and a landing without position at the last one before it.
+fn draw_events(painter: &egui::Painter, projector: &Projector, flight: &FlightLog, track: &Track) {
     for event in &flight.events {
         let up = match event.kind {
             EventKind::Takeoff => true,
             EventKind::Landing => false,
             _ => continue,
         };
-        let Some((position, _)) = aircraft_at(flight, event.t) else {
+        let nearest = if up {
+            track.points.iter().find(|p| p.t >= event.t)
+        } else {
+            track.points.iter().rev().find(|p| p.t <= event.t)
+        };
+        let Some(position) = aircraft_at(flight, event.t)
+            .map(|(position, _)| position)
+            .or(nearest.map(|p| p.position))
+        else {
             continue;
         };
         let at = projector.project(position).to_pos2();

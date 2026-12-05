@@ -71,6 +71,8 @@ expression: digest(& import(stringify! (v10_phantom4pro)))
     "Gimbal(Pitch)",
     "Gimbal(Roll)",
     "Gimbal(Yaw)",
+    "HomeLatitude",
+    "HomeLongitude",
     "DistanceToHome",
     "DistanceTraveled",
     "Battery(Total, ChargeLevel)",
