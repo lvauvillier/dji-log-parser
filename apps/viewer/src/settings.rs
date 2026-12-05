@@ -29,6 +29,8 @@ pub struct Settings {
 pub enum Action {
     Save(String),
     Remove,
+    /// Back to the layouts of the first launch
+    ResetLayouts,
 }
 
 const DEVELOPER: &str = "https://developer.dji.com/user";
@@ -78,6 +80,12 @@ pub fn ui(
             let selected = Units::ALL.iter().position(|u| u == units).unwrap_or(0);
             if let Some(index) = widgets::segmented(ui, &labels, selected) {
                 *units = Units::ALL[index];
+            }
+            ui.add_space(20.0);
+            widgets::section_label(ui, "Layouts");
+            ui.add_space(6.0);
+            if widgets::button(ui, Kind::Secondary, None, "Restore the default layouts").clicked() {
+                action = Some(Action::ResetLayouts);
             }
             ui.add_space(20.0);
             widgets::section_label(ui, "DJI API key");

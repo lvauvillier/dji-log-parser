@@ -4,6 +4,7 @@ mod app;
 mod files;
 mod jobs;
 mod key;
+mod layouts;
 mod panels;
 mod settings;
 mod shell;

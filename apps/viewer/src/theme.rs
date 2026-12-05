@@ -94,7 +94,7 @@ pub const DARK: Palette = Palette {
     controls: Color32::from_rgb(0x1f, 0x21, 0x25),
     sunken: Color32::from_rgb(0x08, 0x09, 0x0b),
     ink: inks([0xec, 0xee, 0xf1], [1.0, 0.72, 0.56, 0.40]),
-    line: tint(255, 0.12),
+    line: tint(255, 0.09),
     wash: tint(255, 0.05),
     wash_selected: tint(255, 0.08),
     wash_hover: tint(255, 0.10),
@@ -118,7 +118,7 @@ pub const LIGHT: Palette = Palette {
     sunken: Color32::from_rgb(0xdf, 0xe2, 0xe7),
     // Dark ink is thinner than light ink at the same alpha: its levels are a little stronger
     ink: inks([0x16, 0x18, 0x1d], [1.0, 0.78, 0.64, 0.50]),
-    line: tint(0, 0.12),
+    line: tint(0, 0.10),
     wash: tint(0, 0.04),
     wash_selected: tint(0, 0.06),
     wash_hover: tint(0, 0.08),

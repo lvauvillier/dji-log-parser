@@ -14,11 +14,13 @@ pub enum Icon {
     Chart,
     Gauge,
     List,
-    #[expect(
-        dead_code,
-        reason = "part of the design system, used by the panels of v0.1"
-    )]
     Warning,
+    /// A plus, to add
+    Add,
+    /// Arrows out to the corners, to show alone
+    Maximize,
+    /// Arrows in from the corners, to show among the others again
+    Restore,
     Close,
     Aircraft,
     Fit,
@@ -124,6 +126,22 @@ pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
             closed(&[(12.0, 3.5), (21.5, 20.0), (2.5, 20.0)]),
             line(&[(12.0, 9.5), (12.0, 14.0)]),
             dot(12.0, 17.0, 1.2),
+        ],
+        Icon::Add => vec![
+            line(&[(12.0, 5.0), (12.0, 19.0)]),
+            line(&[(5.0, 12.0), (19.0, 12.0)]),
+        ],
+        Icon::Maximize => vec![
+            line(&[(14.0, 10.0), (20.0, 4.0)]),
+            line(&[(14.5, 4.0), (20.0, 4.0), (20.0, 9.5)]),
+            line(&[(10.0, 14.0), (4.0, 20.0)]),
+            line(&[(4.0, 14.5), (4.0, 20.0), (9.5, 20.0)]),
+        ],
+        Icon::Restore => vec![
+            line(&[(20.0, 4.0), (14.0, 10.0)]),
+            line(&[(14.0, 4.5), (14.0, 10.0), (19.5, 10.0)]),
+            line(&[(4.0, 20.0), (10.0, 14.0)]),
+            line(&[(4.5, 14.0), (10.0, 14.0), (10.0, 19.5)]),
         ],
         Icon::Close => vec![
             line(&[(6.0, 6.0), (18.0, 18.0)]),

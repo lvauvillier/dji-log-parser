@@ -193,15 +193,7 @@ pub fn dropdown(ui: &mut Ui, id: &str, options: &[&str], selected: usize) -> Opt
         } else {
             egui::RectAlign::BOTTOM_START
         })
-        .frame(
-            egui::Frame::new()
-                .fill(theme::panel())
-                .stroke(Stroke::new(1.0, theme::line()))
-                // The same margin as between the rows, and corners that follow theirs
-                .corner_radius(CornerRadius::same(theme::CONTROL_RADIUS + 3))
-                .inner_margin(egui::Margin::same(3))
-                .shadow(theme::shadow()),
-        )
+        .frame(popup_frame())
         .show(|ui| {
             ui.spacing_mut().item_spacing = Vec2::new(0.0, 3.0);
             let row_width = ui.available_width().max(list_width - 6.0);
@@ -243,6 +235,141 @@ pub fn dropdown(ui: &mut Ui, id: &str, options: &[&str], selected: usize) -> Opt
         });
     response.on_hover_cursor(CursorIcon::PointingHand);
     chosen
+}
+
+/// The frame of the lists that open over the content: dropdowns and menus
+pub fn popup_frame() -> egui::Frame {
+    egui::Frame::new()
+        .fill(theme::panel())
+        .stroke(Stroke::new(1.0, theme::line()))
+        // The same margin as between the rows, and corners that follow theirs
+        .corner_radius(CornerRadius::same(theme::CONTROL_RADIUS + 3))
+        .inner_margin(egui::Margin::same(3))
+        .shadow(theme::shadow())
+}
+
+/// A heading over a group of rows of a menu
+pub fn menu_heading(ui: &mut Ui, text: &str) {
+    let job = caps(text, theme::mono(10.0), theme::ink_3());
+    let galley = ui.painter().layout_job(job);
+    let width = ui.available_width();
+    let (rect, response) = ui.allocate_exact_size(Vec2::new(width, 22.0), Sense::hover());
+    response.widget_info(|| WidgetInfo::labeled(Role::Label, true, text));
+    ui.painter().galley(
+        egui::pos2(rect.left() + 8.0, rect.bottom() - galley.size().y - 4.0),
+        galley,
+        theme::ink_3(),
+    );
+}
+
+/// A row of a menu: an icon, a label, a detail below it, and a check when `checked`
+pub fn menu_row(
+    ui: &mut Ui,
+    icon: Option<Icon>,
+    label: &str,
+    detail: Option<&str>,
+    checked: bool,
+) -> Response {
+    const PAD: f32 = 8.0;
+    let height = if detail.is_some() {
+        40.0
+    } else {
+        COMPACT_HEIGHT
+    };
+    let width = ui.available_width();
+    let (row, response) = ui.allocate_exact_size(Vec2::new(width, height), Sense::click());
+    let enabled = ui.is_enabled();
+    response.widget_info(|| WidgetInfo::selected(Role::MenuItem, enabled, checked, label));
+    if ui.is_rect_visible(row) {
+        let painter = ui.painter();
+        if response.hovered() && enabled {
+            painter.rect_filled(
+                row,
+                CornerRadius::same(theme::CONTROL_RADIUS),
+                theme::wash_hover(),
+            );
+        }
+        let lit = response.hovered() || checked;
+        let ink = faded(if lit { theme::ink() } else { theme::ink_2() }, enabled);
+        let mut x = row.left() + PAD;
+        if let Some(icon) = icon {
+            let size = if detail.is_some() { 18.0 } else { 14.0 };
+            let rect = egui::Rect::from_center_size(
+                egui::pos2(x + size / 2.0, row.center().y),
+                Vec2::splat(size),
+            );
+            icons::paint(painter, rect, icon, faded(theme::ink_2(), enabled));
+            x += size + 8.0;
+        }
+        let galley = painter.layout_no_wrap(label.to_owned(), theme::body(13.0), ink);
+        match detail {
+            Some(detail) => {
+                let small =
+                    painter.layout_no_wrap(detail.to_owned(), theme::body(11.5), theme::ink_3());
+                let top = row.center().y - (galley.size().y + small.size().y) / 2.0;
+                let below = top + galley.size().y;
+                painter.galley(egui::pos2(x, top), galley, ink);
+                painter.galley(egui::pos2(x, below), small, theme::ink_3());
+            }
+            None => {
+                painter.galley(
+                    egui::pos2(x, row.center().y - galley.size().y / 2.0),
+                    galley,
+                    ink,
+                );
+            }
+        }
+        if checked {
+            check(
+                painter,
+                egui::pos2(row.right() - PAD - 4.5, row.center().y),
+                theme::ink_2(),
+            );
+        }
+    }
+    if enabled {
+        response.on_hover_cursor(CursorIcon::PointingHand)
+    } else {
+        response
+    }
+}
+
+/// A card with a large icon above its label, at `rect`
+pub fn card(ui: &mut Ui, rect: egui::Rect, icon: Icon, label: &str) -> Response {
+    let id = ui.scope_id().with(("card", label));
+    let response = ui.interact(rect, id, Sense::click());
+    response.widget_info(|| WidgetInfo::labeled(Role::Button, true, label));
+    let painter = ui.painter();
+    let radius = CornerRadius::same(theme::CONTROL_RADIUS + 2);
+    painter.rect_filled(rect, radius, theme::panel());
+    if response.hovered() {
+        painter.rect_filled(rect, radius, theme::wash_hover());
+    }
+    let stroke = if response.hovered() {
+        theme::ink_4()
+    } else {
+        theme::line()
+    };
+    painter.rect_stroke(rect, radius, Stroke::new(1.0, stroke), StrokeKind::Inside);
+    let ink = if response.hovered() {
+        theme::ink()
+    } else {
+        theme::ink_2()
+    };
+    icons::paint(
+        painter,
+        egui::Rect::from_center_size(rect.center() - Vec2::new(0.0, 12.0), Vec2::splat(26.0)),
+        icon,
+        ink,
+    );
+    painter.text(
+        rect.center() + Vec2::new(0.0, 22.0),
+        Align2::CENTER_CENTER,
+        label,
+        theme::body(13.0),
+        ink,
+    );
+    response.on_hover_cursor(CursorIcon::PointingHand)
 }
 
 /// A small check mark centered on a point, drawn like the chevron

@@ -10,7 +10,7 @@ use flight_model::FlightLog;
 use serde_json::json;
 
 use crate::app::ViewerApp;
-use crate::panels::Panels;
+use crate::panels::{self, Edit, Panels};
 use crate::theme;
 use crate::ui::icons::{self, Icon};
 use crate::ui::widgets::{self, Kind, Tone};
@@ -45,23 +45,11 @@ pub fn ui(app: &mut ViewerApp, ui: &mut Ui) {
                 .fill(theme::bg())
                 .stroke(Stroke::new(1.0, theme::line()))
                 .corner_radius(CornerRadius::same(theme::PANEL_RADIUS))
-                .inner_margin(1)
+                .inner_margin(0)
                 .show(ui, |ui| {
                     ui.set_min_size(ui.available_size());
                     if app.session.flight().is_some() {
-                        let mut calls = Vec::new();
-                        let mut panels = Panels {
-                            session: &app.session,
-                            map: &mut app.map,
-                            charts: &mut app.charts,
-                            units: app.units,
-                            calls: &mut calls,
-                        };
-                        app.tree.ui(&mut panels, ui);
-                        app.charts.end_frame(ui.ctx());
-                        for call in calls {
-                            app.dispatch(call);
-                        }
+                        layout(app, ui);
                     } else {
                         empty_state(app, ui);
                     }
@@ -80,6 +68,116 @@ pub fn ui(app: &mut ViewerApp, ui: &mut Ui) {
     }
     drop_target(ui);
     toasts(app, ui);
+}
+
+/// The panels of the open layout, or the catalog when it has none
+fn layout(app: &mut ViewerApp, ui: &mut Ui) {
+    let others = app.layouts.others();
+    let layout = app.layouts.active_mut();
+    // The group shown alone was closed or moved: everything shows again
+    if let Some(tile) = layout.maximized {
+        if layout.tree.tiles.get(tile).is_none() {
+            layout.maximized = None;
+            panels::restore(&mut layout.tree);
+        }
+    }
+    let maximized = layout.maximized;
+    let tree = &mut layout.tree;
+    let present = panels::panes(tree);
+    if present.is_empty() {
+        if let Some(pane) = panels::catalog_grid(ui) {
+            panels::add_pane(tree, None, pane);
+        }
+        return;
+    }
+    let mut calls = Vec::new();
+    let mut edits = Vec::new();
+    let mut behavior = Panels {
+        session: &app.session,
+        map: &mut app.map,
+        charts: &mut app.charts,
+        units: app.units,
+        calls: &mut calls,
+        present,
+        others,
+        edits: &mut edits,
+        maximized,
+    };
+    let area = ui.max_rect();
+    tree.ui(&mut behavior, ui);
+    // The frame's edge is around its line (1 point): the tiles touch it, with no margin
+    round_corners(ui, area.expand(1.0));
+    app.charts.end_frame(ui.ctx());
+    for edit in edits {
+        match edit {
+            Edit::Add { to, pane } => {
+                panels::add_pane(&mut app.layouts.active_mut().tree, Some(to), pane)
+            }
+            Edit::Show(pane) => panels::show_pane(&mut app.layouts.active_mut().tree, pane),
+            Edit::Move { tile, to } => app.layouts.move_pane(tile, to),
+            Edit::Maximize(tile) => {
+                let layout = app.layouts.active_mut();
+                panels::maximize(&mut layout.tree, tile);
+                layout.maximized = Some(tile);
+            }
+            Edit::Restore => {
+                let layout = app.layouts.active_mut();
+                panels::restore(&mut layout.tree);
+                layout.maximized = None;
+            }
+        }
+    }
+    for call in calls {
+        app.dispatch(call);
+    }
+}
+
+/// The tiles are square: what they draw in the corners of the rounded frame is covered with the
+/// color around it, and the frame's line drawn again there
+fn round_corners(ui: &Ui, frame: Rect) {
+    const STEPS: usize = 16;
+    let r = f32::from(theme::PANEL_RADIUS);
+    let painter = ui.painter();
+    let corners = [
+        (frame.left_top(), egui::vec2(r, r), 180.0_f32),
+        (frame.right_top(), egui::vec2(-r, r), 270.0),
+        (frame.right_bottom(), egui::vec2(-r, -r), 0.0),
+        (frame.left_bottom(), egui::vec2(r, -r), 90.0),
+    ];
+    for (corner, offset, from) in corners {
+        let center = corner + offset;
+        let arc = |radius: f32| -> Vec<egui::Pos2> {
+            (0..=STEPS)
+                .map(|i| {
+                    let angle = (from + 90.0 * i as f32 / STEPS as f32).to_radians();
+                    center + radius * egui::vec2(angle.cos(), angle.sin())
+                })
+                .collect()
+        };
+        let mut mesh = egui::Mesh::default();
+        mesh.colored_vertex(corner, theme::chrome());
+        for point in arc(r) {
+            mesh.colored_vertex(point, theme::chrome());
+        }
+        for i in 1..=STEPS as u32 {
+            mesh.add_triangle(0, i, i + 1);
+        }
+        painter.add(mesh);
+        // Opaque: drawn over the frame's own line where nothing covered it, a translucent one
+        // would show twice as strong
+        let line = theme::over(theme::line(), theme::bg());
+        // A little along the straight edges at both ends, so that no pixel is left between
+        // them and the arc
+        let mut points = arc(r - 0.5);
+        let tangent = |degrees: f32| {
+            let angle = degrees.to_radians();
+            egui::vec2(-angle.sin(), angle.cos())
+        };
+        let (first, last) = (points[0], points[STEPS]);
+        points.insert(0, first - 1.5 * tangent(from));
+        points.push(last + 1.5 * tangent(from + 90.0));
+        painter.line(points, Stroke::new(1.0, line));
+    }
 }
 
 fn top_bar(app: &mut ViewerApp, ui: &mut Ui) {
@@ -104,6 +202,10 @@ fn top_bar(app: &mut ViewerApp, ui: &mut Ui) {
             if flight.summary.warnings > 0 {
                 let text = format!("{} warnings", flight.summary.warnings);
                 widgets::badge(ui, &text, Tone::Warning);
+            }
+            ui.add_space(12.0);
+            if let Some(removed) = crate::layouts::bar(ui, &mut app.layouts) {
+                app.removed(removed);
             }
         }
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -421,6 +523,7 @@ fn toasts(app: &mut ViewerApp, ui: &Ui) {
         return;
     }
     let mut closed = None;
+    let mut undone = None;
     egui::Area::new(egui::Id::unique("toasts"))
         .anchor(Align2::RIGHT_BOTTOM, Vec2::new(-16.0, -64.0))
         .order(Order::Foreground)
@@ -449,6 +552,11 @@ fn toasts(app: &mut ViewerApp, ui: &Ui) {
                                 )
                                 .wrap(),
                             );
+                            if toast.undo.is_some()
+                                && widgets::button(ui, Kind::Quiet, None, "Undo").clicked()
+                            {
+                                undone = Some(index);
+                            }
                             if widgets::icon_button(ui, Icon::Close, "Dismiss").clicked() {
                                 closed = Some(index);
                             }
@@ -457,7 +565,9 @@ fn toasts(app: &mut ViewerApp, ui: &Ui) {
                 ui.add_space(8.0);
             }
         });
-    if let Some(index) = closed {
+    if let Some(index) = undone {
+        app.undo(index);
+    } else if let Some(index) = closed {
         app.toasts.remove(index);
     }
 }

@@ -8,9 +8,10 @@ use serde_json::json;
 
 use crate::jobs::{Ended, Jobs};
 use crate::key::{self, Key};
+use crate::layouts::{Layouts, Removed};
 use crate::panels::charts::ChartsView;
 use crate::panels::map::MapView;
-use crate::panels::{self, Pane};
+use crate::panels::Template;
 use crate::settings::{Action, KeyState, Settings};
 use crate::ui::widgets::Tone;
 use crate::units::Units;
@@ -41,6 +42,8 @@ pub struct Toast {
     pub tone: Tone,
     /// `egui` time when it goes away
     pub until: f64,
+    /// What its Undo button puts back
+    pub undo: Option<Removed>,
 }
 
 /// Where the units are saved
@@ -51,10 +54,12 @@ const BASEMAP_KEY: &str = "basemap";
 const STICKS_KEY: &str = "sticks";
 /// Where the theme is saved
 const THEME_KEY: &str = "theme";
+/// Where the layouts are saved
+const LAYOUTS_KEY: &str = "layouts";
 
 pub struct ViewerApp {
     pub session: Session,
-    pub tree: egui_tiles::Tree<Pane>,
+    pub layouts: Layouts,
     pub map: MapView,
     pub charts: ChartsView,
     pub toasts: Vec<Toast>,
@@ -93,7 +98,11 @@ impl ViewerApp {
         let backend = Arc::new(MemoryBackend::new(NoKeychains));
         let mut app = ViewerApp {
             session: Session::new(backend.clone()),
-            tree: panels::default_layout(),
+            layouts: cc
+                .storage
+                .and_then(|storage| eframe::get_value::<Layouts>(storage, LAYOUTS_KEY))
+                .map(Layouts::loaded)
+                .unwrap_or_default(),
             map: {
                 let mut map = MapView::new(&cc.egui_ctx);
                 if let Some(basemap) = cc
@@ -153,6 +162,10 @@ impl ViewerApp {
             Action::Remove => self
                 .jobs
                 .spawn(async { Done::KeyRemoved(key::remove().await) }),
+            Action::ResetLayouts => {
+                self.layouts = Layouts::default();
+                self.toast("The default layouts are back.".into(), Tone::Neutral);
+            }
         }
     }
 
@@ -191,6 +204,37 @@ impl ViewerApp {
             .and_then(|b| crate::panels::map::Basemap::from_name(b.to_str()?))
         {
             self.map.basemap = basemap;
+        }
+        // Layouts by template name, `empty` for an empty one, the last one open
+        if let Some(names) = var_os("VIEWER_LAYOUTS").and_then(|n| n.into_string().ok()) {
+            let templates: Vec<_> = names
+                .split(',')
+                .map(|name| {
+                    Template::ALL
+                        .into_iter()
+                        .find(|t| t.title().eq_ignore_ascii_case(name))
+                })
+                .collect();
+            self.layouts = Layouts::of(&templates);
+        }
+        // The group of a panel shown alone, in the open layout
+        if let Some(pane) = var_os("VIEWER_MAXIMIZE").and_then(|p| p.into_string().ok()) {
+            let layout = self.layouts.active_mut();
+            // Each panel in its group of tabs, as once drawn
+            layout.tree.simplify(&egui_tiles::SimplificationOptions {
+                all_panes_must_have_tabs: true,
+                ..Default::default()
+            });
+            let pane = crate::panels::Pane::from(pane);
+            if let Some(group) = layout
+                .tree
+                .tiles
+                .find_pane(&pane)
+                .and_then(|tile| layout.tree.tiles.parent_of(tile))
+            {
+                crate::panels::maximize(&mut layout.tree, group);
+                layout.maximized = Some(group);
+            }
         }
         if let Some(choice) =
             var_os("VIEWER_THEME").and_then(|t| theme::Choice::from_name(t.to_str()?))
@@ -321,7 +365,26 @@ impl ViewerApp {
             tone,
             // Set on the next frame, which knows the time
             until: f64::NAN,
+            undo: None,
         });
+    }
+
+    /// A layout was removed: a toast offers to put it back
+    pub fn removed(&mut self, removed: Removed) {
+        self.toasts.push(Toast {
+            message: format!("The layout {} was deleted.", removed.name()),
+            tone: Tone::Neutral,
+            until: f64::NAN,
+            undo: Some(removed),
+        });
+    }
+
+    /// The Undo of a toast
+    pub fn undo(&mut self, index: usize) {
+        let toast = self.toasts.remove(index);
+        if let Some(removed) = toast.undo {
+            self.layouts.restore(removed);
+        }
     }
 
     /// Files dropped on the window: one flight at a time
@@ -345,6 +408,28 @@ impl ViewerApp {
         let open = egui::KeyboardShortcut::new(egui::Modifiers::COMMAND, egui::Key::O);
         if ctx.input_mut(|i| i.consume_shortcut(&open)) {
             self.pick();
+        }
+        let new = egui::KeyboardShortcut::new(egui::Modifiers::COMMAND, egui::Key::T);
+        if self.session.flight().is_some() && ctx.input_mut(|i| i.consume_shortcut(&new)) {
+            self.layouts.add(None);
+        }
+        // ⌘1 to ⌘9 open a layout
+        const DIGITS: [egui::Key; 9] = [
+            egui::Key::Num1,
+            egui::Key::Num2,
+            egui::Key::Num3,
+            egui::Key::Num4,
+            egui::Key::Num5,
+            egui::Key::Num6,
+            egui::Key::Num7,
+            egui::Key::Num8,
+            egui::Key::Num9,
+        ];
+        for (index, key) in DIGITS.into_iter().enumerate() {
+            let shortcut = egui::KeyboardShortcut::new(egui::Modifiers::COMMAND, key);
+            if ctx.input_mut(|i| i.consume_shortcut(&shortcut)) {
+                self.layouts.open(index);
+            }
         }
         let typing = ctx.egui_wants_keyboard_input();
         if !typing
@@ -468,6 +553,7 @@ impl eframe::App for ViewerApp {
         eframe::set_value(storage, BASEMAP_KEY, &self.map.basemap);
         eframe::set_value(storage, STICKS_KEY, &self.map.sticks);
         eframe::set_value(storage, THEME_KEY, &self.theme);
+        eframe::set_value(storage, LAYOUTS_KEY, &self.layouts);
     }
 
     /// Only what the app saves itself: egui's memory holds the zoom of charts of past flights
