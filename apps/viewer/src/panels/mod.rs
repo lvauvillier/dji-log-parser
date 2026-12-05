@@ -8,6 +8,7 @@ use flight_commands::{Call, Session};
 use crate::theme;
 use crate::ui::icons::Icon;
 use crate::ui::widgets;
+use crate::units::Units;
 
 pub mod charts;
 mod events;
@@ -86,6 +87,7 @@ pub struct Panels<'a> {
     pub session: &'a Session,
     pub map: &'a mut map::MapView,
     pub charts: &'a mut charts::ChartsView,
+    pub units: Units,
     /// Commands the panels ask for, run once the frame is drawn
     pub calls: &'a mut Vec<Call>,
 }
@@ -93,7 +95,7 @@ pub struct Panels<'a> {
 impl Behavior<Pane> for Panels<'_> {
     fn pane_ui(&mut self, ui: &mut Ui, _tile_id: TileId, pane: &mut Pane) -> UiResponse {
         if *pane == Pane::Map && self.session.flight().is_some() {
-            map::ui(ui, self.map, self.session, self.calls);
+            map::ui(ui, self.map, self.session, self.units, self.calls);
             return UiResponse::None;
         }
         // A chart runs closer to its panel's edges: its axes have room of their own
@@ -109,10 +111,17 @@ impl Behavior<Pane> for Panels<'_> {
         egui::Frame::new().inner_margin(margin).show(ui, |ui| {
             ui.set_min_size(ui.available_size());
             match (pane, self.session.flight()) {
-                (Pane::Chart(chart), Some(_)) => {
-                    charts::ui(ui, self.charts, self.session, self.calls, *chart)
+                (Pane::Chart(chart), Some(_)) => charts::ui(
+                    ui,
+                    self.charts,
+                    self.session,
+                    self.units,
+                    self.calls,
+                    *chart,
+                ),
+                (Pane::Telemetry, Some(flight)) => {
+                    telemetry::ui(ui, flight, self.session, self.units)
                 }
-                (Pane::Telemetry, Some(flight)) => telemetry::ui(ui, flight, self.session),
                 (Pane::Events, Some(flight)) => {
                     events::ui(ui, flight, self.session.playhead(), self.calls)
                 }

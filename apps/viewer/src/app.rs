@@ -13,6 +13,7 @@ use crate::panels::map::MapView;
 use crate::panels::{self, Pane};
 use crate::settings::{Action, KeyState, Settings};
 use crate::ui::widgets::Tone;
+use crate::units::Units;
 use crate::{files, shell, theme};
 
 /// Where the web build asks for keychains: a proxy to the DJI API on the page's own server
@@ -42,6 +43,9 @@ pub struct Toast {
     pub until: f64,
 }
 
+/// Where the units are saved
+const UNITS_KEY: &str = "units";
+
 pub struct ViewerApp {
     pub session: Session,
     pub tree: egui_tiles::Tree<Pane>,
@@ -52,6 +56,8 @@ pub struct ViewerApp {
     pub activity: Option<String>,
     pub key: KeyState,
     pub settings: Settings,
+    /// Chosen in the settings, kept between launches
+    pub units: Units,
     /// The backend itself, to give it the key: the session only knows the trait
     backend: Arc<MemoryBackend>,
     /// A log was opened and waits for its keys: it opens once they are fetched
@@ -83,6 +89,10 @@ impl ViewerApp {
             activity: None,
             key: KeyState::Loading,
             settings: Settings::default(),
+            units: cc
+                .storage
+                .and_then(|storage| eframe::get_value(storage, UNITS_KEY))
+                .unwrap_or_default(),
             backend,
             waiting: false,
             jobs: Jobs::new(&cc.egui_ctx),
@@ -147,6 +157,9 @@ impl ViewerApp {
             self.jobs.spawn(async move { Done::Read(read.await) });
         }
         self.open_at = var_os("VIEWER_AT").and_then(|t| t.to_str()?.parse().ok());
+        if let Some(units) = var_os("VIEWER_UNITS").and_then(|u| Units::from_name(u.to_str()?)) {
+            self.units = units;
+        }
         self.screenshot = var_os("VIEWER_SCREENSHOT").map(|path| Screenshot {
             path: path.into(),
             settled_since: None,
@@ -401,5 +414,18 @@ impl eframe::App for ViewerApp {
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         shell::ui(self, ui);
+    }
+
+    fn save(&mut self, storage: &mut dyn eframe::Storage) {
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.screenshot.is_some() {
+            return;
+        }
+        eframe::set_value(storage, UNITS_KEY, &self.units);
+    }
+
+    /// Only what the app saves itself: egui's memory holds the zoom of charts of past flights
+    fn persist_egui_memory(&self) -> bool {
+        false
     }
 }

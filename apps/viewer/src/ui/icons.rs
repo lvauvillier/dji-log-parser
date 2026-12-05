@@ -21,11 +21,12 @@ pub enum Icon {
     Warning,
     Close,
     Aircraft,
-    Key,
     Relief,
     Fit,
     /// Lanes of spans, for the states
     Lanes,
+    /// Sliders, for the settings
+    Settings,
 }
 
 /// Paints `icon` in the square `rect`. A translucent color is first made opaque over the panel
@@ -91,6 +92,14 @@ pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
             line(&[(3.0, 3.0), (3.0, 21.0), (21.0, 21.0)]),
             line(&[(6.5, 16.0), (10.5, 10.5), (14.0, 13.5), (20.0, 6.0)]),
         ],
+        Icon::Settings => vec![
+            line(&[(3.0, 6.0), (21.0, 6.0)]),
+            line(&[(3.0, 12.0), (21.0, 12.0)]),
+            line(&[(3.0, 18.0), (21.0, 18.0)]),
+            dot(15.0, 6.0, 2.6),
+            dot(8.0, 12.0, 2.6),
+            dot(17.0, 18.0, 2.6),
+        ],
         Icon::Lanes => vec![
             line(&[(3.0, 6.0), (9.0, 6.0)]),
             line(&[(12.0, 6.0), (21.0, 6.0)]),
@@ -129,12 +138,6 @@ pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
             ring(5.5, 18.5, 3.0),
             ring(18.5, 18.5, 3.0),
             filled(&[(10.0, 10.0), (14.0, 10.0), (14.0, 14.0), (10.0, 14.0)]),
-        ],
-        Icon::Key => vec![
-            ring(8.0, 16.0, 4.5),
-            line(&[(11.2, 12.8), (20.0, 4.0)]),
-            line(&[(16.5, 7.5), (19.0, 10.0)]),
-            line(&[(14.0, 10.0), (16.0, 12.0)]),
         ],
         Icon::Relief => vec![
             closed(&[

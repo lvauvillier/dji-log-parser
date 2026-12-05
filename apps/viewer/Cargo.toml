@@ -13,7 +13,7 @@ name = "dji-log-viewer"
 path = "src/main.rs"
 
 [dependencies]
-eframe.workspace = true
+eframe = { workspace = true, features = ["persistence"] }
 egui.workspace = true
 egui_tiles.workspace = true
 egui_plot.workspace = true
@@ -21,6 +21,7 @@ flight-commands.workspace = true
 flight-model.workspace = true
 flight-store.workspace = true
 rfd.workspace = true
+serde.workspace = true
 serde_json.workspace = true
 walkers = { workspace = true, features = ["mvt"] }
 

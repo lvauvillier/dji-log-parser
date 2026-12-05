@@ -9,6 +9,7 @@ mod settings;
 mod shell;
 mod theme;
 mod ui;
+mod units;
 
 #[cfg(not(target_arch = "wasm32"))]
 const TITLE: &str = "Flight log viewer";
@@ -21,6 +22,8 @@ fn main() -> eframe::Result {
             .with_inner_size([1280.0, 800.0])
             .with_min_inner_size([720.0, 480.0])
             .with_drag_and_drop(true),
+        // A screenshot is taken at the first size, not at the size the user left
+        persist_window: std::env::var_os("VIEWER_SCREENSHOT").is_none(),
         ..Default::default()
     };
     eframe::run_native(

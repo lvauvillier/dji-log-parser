@@ -2,12 +2,13 @@
 
 use egui::Ui;
 use flight_commands::Session;
-use flight_model::{BatteryChannel, BatteryId, Channel, FlightLog};
+use flight_model::{BatteryChannel, BatteryId, Channel, FlightLog, Quantity};
 
 use crate::theme;
 use crate::ui::widgets;
+use crate::units::Units;
 
-pub fn ui(ui: &mut Ui, flight: &FlightLog, session: &Session) {
+pub fn ui(ui: &mut Ui, flight: &FlightLog, session: &Session, units: Units) {
     let t = session.playhead();
     let at = |channel| flight.value_at(channel, t);
     egui::ScrollArea::vertical().show(ui, |ui| {
@@ -15,21 +16,24 @@ pub fn ui(ui: &mut Ui, flight: &FlightLog, session: &Session) {
         ui.add_space(8.0);
         let battery = Channel::Battery(BatteryId::Total, BatteryChannel::ChargeLevel);
         let now = [
-            (Channel::HeightAboveTakeoff, "Height", 1, "m"),
-            (Channel::HorizontalSpeed, "Speed", 1, "m/s"),
-            (Channel::VerticalSpeed, "Vertical speed", 1, "m/s"),
-            (Channel::DistanceToHome, "Distance to home", 0, "m"),
-            (battery, "Battery", 0, "%"),
-            (Channel::Satellites, "Satellites", 0, ""),
+            (Channel::HeightAboveTakeoff, "Height", 1),
+            (Channel::HorizontalSpeed, "Speed", 1),
+            (Channel::VerticalSpeed, "Vertical speed", 1),
+            (Channel::DistanceToHome, "Distance to home", 0),
+            (battery, "Battery", 0),
+            (Channel::Satellites, "Satellites", 0),
         ];
         let now: Vec<Readout> = now
             .into_iter()
-            .map(|(channel, label, precision, unit)| Readout {
-                color: Some(theme::channel_color(channel)),
-                label,
-                value: at(channel),
-                precision,
-                unit,
+            .map(|(channel, label, precision)| {
+                let quantity = channel.info().quantity;
+                Readout {
+                    color: Some(theme::channel_color(channel)),
+                    label,
+                    value: at(channel).map(|v| units.convert(quantity, v)),
+                    precision,
+                    unit: units.unit(quantity),
+                }
             })
             .collect();
         let mode = flight.state_at(Channel::FlightMode, t);
@@ -47,14 +51,28 @@ pub fn ui(ui: &mut Ui, flight: &FlightLog, session: &Session) {
         let totals = [
             ("Duration", Some(summary.duration / 60.0), 1, "min"),
             ("Air time", summary.air_time.map(|s| s / 60.0), 1, "min"),
-            ("Max height", summary.max_height, 0, "m"),
+            (
+                "Max height",
+                summary
+                    .max_height
+                    .map(|m| units.convert(Quantity::Length, m)),
+                0,
+                units.unit(Quantity::Length),
+            ),
             (
                 "Distance",
-                summary.distance_traveled.map(|m| m / 1000.0),
+                summary.distance_traveled.map(|m| units.distance(m).0),
                 2,
-                "km",
+                units.distance(0.0).1,
             ),
-            ("Max speed", summary.max_horizontal_speed, 1, "m/s"),
+            (
+                "Max speed",
+                summary
+                    .max_horizontal_speed
+                    .map(|v| units.convert(Quantity::Speed, v)),
+                1,
+                units.unit(Quantity::Speed),
+            ),
             ("Charge used", summary.charge_used, 0, "%"),
         ];
         let totals: Vec<Readout> = totals

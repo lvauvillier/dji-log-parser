@@ -17,6 +17,7 @@ use crate::shell::clock;
 use crate::theme;
 use crate::ui::icons::Icon;
 use crate::ui::widgets;
+use crate::units::Units;
 
 /// Points drawn per point of width at most: more adds nothing visible
 const POINTS_PER_PIXEL: f32 = 3.0;
@@ -140,6 +141,7 @@ pub fn ui(
     ui: &mut Ui,
     view: &mut ChartsView,
     session: &Session,
+    units: Units,
     calls: &mut Vec<Call>,
     chart: Chart,
 ) {
@@ -171,7 +173,15 @@ pub fn ui(
 
     ui.spacing_mut().item_spacing.y = 0.0;
     if chart != Chart::States {
-        values(ui, chart, flight, hover.unwrap_or(playhead), hover, start);
+        values(
+            ui,
+            chart,
+            flight,
+            units,
+            hover.unwrap_or(playhead),
+            hover,
+            start,
+        );
     }
     // One group per flight, so that a new flight starts unzoomed
     let group = Id::unique(("charts", Arc::as_ptr(flight)));
@@ -231,7 +241,11 @@ pub fn ui(
                 continue;
             };
             let color = theme::channel_color(channel);
-            for (part, points) in runs(pyramid.visible(from, to, max)).enumerate() {
+            let quantity = channel.info().quantity;
+            for (part, mut points) in runs(pyramid.visible(from, to, max)).enumerate() {
+                for point in &mut points {
+                    point[1] = units.convert(quantity, point[1]);
+                }
                 plot_ui.line(
                     Line::new(channel.label(), PlotPoints::new(points))
                         .id(("line", channel.id(), part))
@@ -249,6 +263,7 @@ pub fn ui(
                 let Some(value) = flight.value_at(channel, t).filter(|v| v.is_finite()) else {
                     continue;
                 };
+                let value = units.convert(channel.info().quantity, value);
                 plot_ui.points(
                     Points::new(channel.label(), vec![[t, value]])
                         .id(("hover", channel.id()))
@@ -345,7 +360,15 @@ pub fn ui(
 
 /// The value of each channel in its color at a time: the hovered one, shown after them, else the
 /// playhead. The chart's name is on its tab.
-fn values(ui: &mut Ui, chart: Chart, flight: &FlightLog, t: f64, hover: Option<f64>, start: f64) {
+fn values(
+    ui: &mut Ui,
+    chart: Chart,
+    flight: &FlightLog,
+    units: Units,
+    t: f64,
+    hover: Option<f64>,
+    start: f64,
+) {
     // A row of text, not of controls: as high as the text, right under the tab
     let previous = ui.spacing().interact_size.y;
     ui.spacing_mut().interact_size.y = VALUES_HEIGHT;
@@ -357,11 +380,15 @@ fn values(ui: &mut Ui, chart: Chart, flight: &FlightLog, t: f64, hover: Option<f
             if !flight.series(channel).is_some_and(|s| s.has_values()) {
                 continue;
             }
+            let quantity = channel.info().quantity;
             let value = flight
                 .value_at(channel, t)
                 .filter(|v| v.is_finite())
-                .map_or_else(|| "—".to_owned(), |v| widgets::number(v, chart.precision()));
-            let unit = channel.info().quantity.unit();
+                .map_or_else(
+                    || "—".to_owned(),
+                    |v| widgets::number(units.convert(quantity, v), chart.precision()),
+                );
+            let unit = units.unit(quantity);
             let text = if several {
                 format!("{} {value} {unit}", short_label(channel))
             } else {

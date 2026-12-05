@@ -1,10 +1,11 @@
-//! The settings window: today the DJI API key
+//! The settings window: the units and the DJI API key
 
 use egui::{CornerRadius, Frame, Margin, Stroke, Ui};
 
 use crate::key::{self, Stored};
 use crate::theme;
 use crate::ui::widgets::{self, Kind};
+use crate::units::Units;
 
 /// Where the key stands
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -35,6 +36,7 @@ const DEVELOPER: &str = "https://developer.dji.com/user";
 pub fn ui(
     settings: &mut Settings,
     key: &KeyState,
+    units: &mut Units,
     busy: bool,
     ctx: &egui::Context,
 ) -> Option<Action> {
@@ -53,10 +55,20 @@ pub fn ui(
         .show(ctx, |ui| {
             ui.set_width(440.0);
             ui.label(
-                egui::RichText::new("DJI API key")
+                egui::RichText::new("Settings")
                     .font(theme::semibold(16.0))
                     .color(theme::INK),
             );
+            ui.add_space(16.0);
+            widgets::section_label(ui, "Units");
+            ui.add_space(6.0);
+            let labels = Units::ALL.map(Units::label);
+            let selected = Units::ALL.iter().position(|u| u == units).unwrap_or(0);
+            if let Some(index) = widgets::segmented(ui, &labels, selected) {
+                *units = Units::ALL[index];
+            }
+            ui.add_space(20.0);
+            widgets::section_label(ui, "DJI API key");
             ui.add_space(8.0);
             if let Some(note) = &settings.note {
                 notice(ui, note);

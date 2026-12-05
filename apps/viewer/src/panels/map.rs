@@ -8,7 +8,7 @@ use egui::{
     UiBuilder,
 };
 use flight_commands::{Call, Session};
-use flight_model::{Angle, Channel, EventKind, FlightLog};
+use flight_model::{Angle, Channel, EventKind, FlightLog, Quantity};
 use serde_json::json;
 use walkers::sources::{Mapterhorn, OpenFreeMap};
 use walkers::{
@@ -19,6 +19,7 @@ use walkers::{
 use crate::theme;
 use crate::ui::icons::Icon;
 use crate::ui::widgets;
+use crate::units::Units;
 
 /// Free space around the track when the map fits it, in points
 const FIT_PADDING: f32 = 32.0;
@@ -160,7 +161,8 @@ struct Track {
     points: Vec<TrackPoint>,
     /// The lowest and highest values, for the gradient
     range: Option<(f32, f32)>,
-    unit: &'static str,
+    /// What the values are, for their unit
+    quantity: Option<Quantity>,
     /// South-west and north-east corners
     bounds: Option<(Position, Position)>,
 }
@@ -220,7 +222,7 @@ impl Track {
             color_by,
             points,
             range,
-            unit: channel.map_or("", |c| c.info().quantity.unit()),
+            quantity: channel.map(|c| c.info().quantity),
             bounds,
         }
     }
@@ -264,7 +266,7 @@ fn lerp(a: Color32, b: Color32, f: f32) -> Color32 {
 }
 
 /// The map pane, edge to edge
-pub fn ui(ui: &mut Ui, view: &mut MapView, session: &Session, calls: &mut Vec<Call>) {
+pub fn ui(ui: &mut Ui, view: &mut MapView, session: &Session, units: Units, calls: &mut Vec<Call>) {
     let Some(flight) = session.flight() else {
         return;
     };
@@ -327,7 +329,7 @@ pub fn ui(ui: &mut Ui, view: &mut MapView, session: &Session, calls: &mut Vec<Ca
                     ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
                 }
             }
-            legend(ui, response.rect, track);
+            legend(ui, response.rect, track, units);
             attribution(ui, response.rect, &attributions);
         })
         .response
@@ -579,7 +581,7 @@ fn pick(projector: &Projector, track: &Track, pointer: Pos2) -> Option<f64> {
 }
 
 /// The gradient and its range, bottom left
-fn legend(ui: &mut Ui, map: Rect, track: &Track) {
+fn legend(ui: &mut Ui, map: Rect, track: &Track, units: Units) {
     let Some((lo, hi)) = track.range else {
         return;
     };
@@ -600,8 +602,14 @@ fn legend(ui: &mut Ui, map: Rect, track: &Track) {
                             font.clone(),
                             theme::INK_2,
                         ));
-                        let label =
-                            |v: f32| format!("{} {}", widgets::number(f64::from(v), 1), track.unit);
+                        let label = |v: f32| match track.quantity {
+                            Some(q) => format!(
+                                "{} {}",
+                                widgets::number(units.convert(q, f64::from(v)), 1),
+                                units.unit(q)
+                            ),
+                            None => widgets::number(f64::from(v), 1),
+                        };
                         ui.label(
                             egui::RichText::new(label(lo))
                                 .font(font.clone())
