@@ -13,6 +13,7 @@ use crate::units::Units;
 mod attitude;
 pub mod charts;
 mod events;
+pub use events::kind_label as event_label;
 pub mod map;
 mod pyramid;
 mod states;

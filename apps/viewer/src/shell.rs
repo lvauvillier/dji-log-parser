@@ -231,7 +231,7 @@ fn timeline(app: &mut ViewerApp, ui: &mut Ui) {
     }
 }
 
-/// The time bar: flight phases, events and the playhead. Returns the time clicked or dragged to.
+/// The time bar: flight phases and the playhead. Returns the time clicked or dragged to.
 fn scrubber(ui: &mut Ui, flight: Option<&FlightLog>, playhead: f64) -> Option<f64> {
     let size = Vec2::new(ui.available_width(), theme::CONTROL_HEIGHT);
     let (rect, response) = ui.allocate_exact_size(size, Sense::click_and_drag());
@@ -257,19 +257,6 @@ fn scrubber(ui: &mut Ui, flight: Option<&FlightLog>, playhead: f64) -> Option<f6
         let span = Rect::from_x_y_ranges(x(range.start)..=x(range.end), bar.y_range());
         painter.rect_filled(span, radius, color);
     }
-    for event in &flight.events {
-        let color = match event.severity {
-            flight_model::Severity::Info => theme::INK_4,
-            flight_model::Severity::Caution => theme::INK_2,
-            flight_model::Severity::Warning => theme::WARNING,
-            flight_model::Severity::Critical => theme::ERROR,
-        };
-        let ex = x(event.t);
-        painter.line_segment(
-            [egui::pos2(ex, bar.top() - 4.0), egui::pos2(ex, bar.top())],
-            Stroke::new(1.0, color),
-        );
-    }
     let px = x(playhead);
     painter.rect_filled(
         Rect::from_x_y_ranges(bar.left()..=px, bar.y_range()),
@@ -284,7 +271,12 @@ fn scrubber(ui: &mut Ui, flight: Option<&FlightLog>, playhead: f64) -> Option<f6
     );
 
     // The time moves sideways, as on the charts
-    let response = response.on_hover_cursor(egui::CursorIcon::ResizeHorizontal);
+    let mut response = response.on_hover_cursor(egui::CursorIcon::ResizeHorizontal);
+    if !response.dragged() {
+        if let Some(pointer) = response.hover_pos() {
+            response = hover(ui, response, flight, bar, pointer.x, start, end);
+        }
+    }
     if response.dragged() {
         // Kept while the drag goes beyond the bar
         ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeHorizontal);
@@ -295,6 +287,78 @@ fn scrubber(ui: &mut Ui, flight: Option<&FlightLog>, playhead: f64) -> Option<f6
         return Some(start + f64::from(fraction) * (end - start));
     }
     None
+}
+
+/// Under the pointer: the event near it, else the time and the phase of the flight, with a mark
+/// on the bar
+fn hover(
+    ui: &Ui,
+    response: egui::Response,
+    flight: &FlightLog,
+    bar: Rect,
+    x: f32,
+    start: f64,
+    end: f64,
+) -> egui::Response {
+    let t_of =
+        |x: f32| start + f64::from((x - bar.left()) / bar.width()).clamp(0.0, 1.0) * (end - start);
+    let x_of = |t: f64| bar.left() + ((t - start) / (end - start)) as f32 * bar.width();
+    ui.painter().line_segment(
+        [
+            egui::pos2(x, bar.top() - 3.0),
+            egui::pos2(x, bar.bottom() + 3.0),
+        ],
+        Stroke::new(1.0, theme::INK_3),
+    );
+    let near = flight
+        .events
+        .iter()
+        .map(|e| (e, (x_of(e.t) - x).abs()))
+        .filter(|(_, d)| *d <= EVENT_HOVER_DISTANCE)
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .map(|(e, _)| e);
+    let t = near.map_or_else(|| t_of(x), |e| e.t);
+    let time = clock(t - start);
+    response.on_hover_ui_at_pointer(|ui| {
+        let mono = theme::mono(11.0);
+        match near {
+            Some(event) => {
+                let text = event
+                    .message
+                    .as_deref()
+                    .unwrap_or(crate::panels::event_label(event.kind));
+                ui.horizontal(|ui| {
+                    ui.label(egui::RichText::new(time).font(mono).color(theme::INK_3));
+                    ui.label(egui::RichText::new(text).color(severity_color(event.severity)));
+                });
+            }
+            None => {
+                let phase = match flight.phase_at(t) {
+                    Some(Phase::Ground) => "On the ground",
+                    Some(Phase::Flight) => "In flight",
+                    Some(Phase::ReturnHome) => "Returning home",
+                    None => "",
+                };
+                ui.horizontal(|ui| {
+                    ui.label(egui::RichText::new(time).font(mono).color(theme::INK));
+                    ui.label(egui::RichText::new(phase).color(theme::INK_3));
+                });
+            }
+        }
+    })
+}
+
+/// How close to an event, in points, the pointer shows it
+const EVENT_HOVER_DISTANCE: f32 = 5.0;
+
+/// The color of an event, by how much it matters
+fn severity_color(severity: flight_model::Severity) -> egui::Color32 {
+    match severity {
+        flight_model::Severity::Info => theme::INK_2,
+        flight_model::Severity::Caution => theme::INK,
+        flight_model::Severity::Warning => theme::WARNING,
+        flight_model::Severity::Critical => theme::ERROR,
+    }
 }
 
 fn first(flight: &FlightLog) -> f64 {

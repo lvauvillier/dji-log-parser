@@ -80,7 +80,8 @@ fn row(ui: &mut Ui, event: &Event, since_start: f64, current: bool) -> bool {
         .clicked()
 }
 
-fn kind_label(kind: EventKind) -> &'static str {
+/// The name of an event without its own message
+pub fn kind_label(kind: EventKind) -> &'static str {
     match kind {
         EventKind::Tip => "Tip",
         EventKind::Warning => "Warning",
