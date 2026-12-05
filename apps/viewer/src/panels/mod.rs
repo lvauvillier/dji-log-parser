@@ -171,7 +171,7 @@ impl Behavior<Pane> for Panels<'_> {
     }
 
     fn tab_bar_color(&self, _visuals: &egui::Visuals) -> egui::Color32 {
-        theme::BG
+        theme::bg()
     }
 
     fn tab_bg_color(
@@ -182,7 +182,7 @@ impl Behavior<Pane> for Panels<'_> {
         state: &TabState,
     ) -> egui::Color32 {
         if state.active {
-            theme::WASH_SELECTED
+            theme::wash_selected()
         } else {
             egui::Color32::TRANSPARENT
         }
@@ -199,7 +199,7 @@ impl Behavior<Pane> for Panels<'_> {
     }
 
     fn tab_bar_hline_stroke(&self, _visuals: &egui::Visuals) -> Stroke {
-        Stroke::new(1.0, theme::LINE)
+        Stroke::new(1.0, theme::line())
     }
 
     fn tab_text_color(
@@ -210,14 +210,14 @@ impl Behavior<Pane> for Panels<'_> {
         state: &TabState,
     ) -> egui::Color32 {
         if state.active {
-            theme::INK
+            theme::ink()
         } else {
-            theme::INK_3
+            theme::ink_3()
         }
     }
 
     fn resize_stroke(&self, ui: &Ui, resize_id: egui::Id, state: egui::HighlightState) -> Stroke {
-        ui.resize_line_stroke(resize_id, state, Stroke::new(1.0, theme::LINE))
+        ui.resize_line_stroke(resize_id, state, Stroke::new(1.0, theme::line()))
     }
 
     fn drag_preview_color(&self, _visuals: &egui::Visuals) -> egui::Color32 {

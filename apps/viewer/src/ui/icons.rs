@@ -31,7 +31,7 @@ pub enum Icon {
 /// Paints `icon` in the square `rect`. A translucent color is first made opaque over the panel
 /// background, so that the overlapping shapes of an icon don't show.
 pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
-    let color = crate::theme::over(color, crate::theme::BG);
+    let color = crate::theme::over(color, crate::theme::bg());
     let scale = rect.width().min(rect.height()) / 24.0;
     let origin = rect.center() - vec2(12.0, 12.0) * scale;
     let p = |x: f32, y: f32| -> Pos2 { origin + vec2(x, y) * scale };

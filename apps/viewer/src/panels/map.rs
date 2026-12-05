@@ -128,8 +128,9 @@ pub struct MapView {
     pub basemap: Basemap,
     memory: MapMemory,
     color_by: ColorBy,
-    /// Whether the style of the vector tiles draws the relief
+    /// Whether the style of the vector tiles draws the relief, and in dark colors
     relief: bool,
+    dark: bool,
     /// Only the part of the track flown up to the playhead
     flown_only: bool,
     /// The sticks of the remote controller over the map
@@ -140,11 +141,12 @@ pub struct MapView {
 impl MapView {
     pub fn new(ctx: &egui::Context) -> Self {
         let relief = true;
+        let dark = theme::palette().dark;
         let basemap = HttpSource::new(OpenFreeMap, HttpOptions::default(), ctx.clone());
         let terrain = HttpSource::new(Mapterhorn, HttpOptions::default(), ctx.clone())
             .with_elevation(DemEncoding::Terrarium);
         MapView {
-            tiles: StyledSources::new(style(relief), ctx.clone())
+            tiles: StyledSources::new(style(relief, dark), ctx.clone())
                 .with_tiled_source("openmaptiles", basemap)
                 .with_tiled_source("terrain", terrain),
             satellite: HttpTiles::new(EsriWorldImagery, ctx.clone()),
@@ -152,6 +154,7 @@ impl MapView {
             memory: MapMemory::default(),
             color_by: ColorBy::Speed,
             relief,
+            dark,
             flown_only: false,
             sticks: true,
             track: None,
@@ -170,48 +173,85 @@ impl MapView {
         }
     }
 
-    fn set_relief(&mut self, relief: bool) {
+    fn restyle(&mut self, relief: bool, dark: bool) {
         self.relief = relief;
-        self.tiles.set_style(style(relief));
+        self.dark = dark;
+        self.tiles.set_style(style(relief, dark));
     }
 }
 
-/// Waymark in the theme's colors: near-black land, quiet roads and labels, so that the track and
-/// the aircraft carry the color
-fn palette() -> Palette {
+/// Waymark in the theme's colors, quiet so that the track and the aircraft carry the color: on
+/// dark, near-black land with dim roads; on light, pale land with white roads
+fn palette(dark: bool) -> Palette {
+    let p = if dark { &theme::DARK } else { &theme::LIGHT };
     let c = |color: Color32| -> Color { css(color).as_str().into() };
     let rgb = |r, g, b| c(Color32::from_rgb(r, g, b));
-    Palette {
-        background: c(theme::SUNKEN),
-        rail: rgb(0x2c, 0x2f, 0x35),
-        rail_tie: c(theme::SUNKEN),
-        tram: rgb(0x2c, 0x2f, 0x35),
-        forest: rgb(0x11, 0x14, 0x12),
-        urban_green: rgb(0x10, 0x13, 0x11),
-        pier: rgb(0x1a, 0x1c, 0x20),
-        tunnel_casing: c(theme::BG),
-        casing: c(theme::SUNKEN),
-        landuse_dark: c(theme::BG),
-        bridge: rgb(0x19, 0x18, 0x14),
-        structure: c(theme::CONTROLS),
-        path: rgb(0x33, 0x30, 0x2a),
-        cycleway: rgb(0x2a, 0x33, 0x2d),
-        muted: rgb(0x24, 0x26, 0x2b),
-        highway: rgb(0x3b, 0x3e, 0x45),
-        road: rgb(0x2a, 0x2d, 0x33),
-        label: c(theme::INK_4),
-        locality_text: c(theme::INK_3),
-        water: rgb(0x0d, 0x13, 0x1c),
-        water_label: rgb(0x3d, 0x5a, 0x7a),
-        water_label_halo: rgb(0x0d, 0x13, 0x1c),
-        station: rgb(0x6f, 0x8a, 0x6a),
-        peak: rgb(0x8a, 0x7d, 0x66),
-        hillshade_shadow: "#000000".into(),
-        hillshade_highlight: "#9aa4b2".into(),
-        hillshade_accent: "#000000".into(),
-        contour: rgb(0x3a, 0x40, 0x48),
-        contour_label: "rgba(160, 166, 176, 0.7)".into(),
-        contour_halo: c(theme::SUNKEN),
+    if dark {
+        Palette {
+            background: c(p.sunken),
+            rail: rgb(0x2c, 0x2f, 0x35),
+            rail_tie: c(p.sunken),
+            tram: rgb(0x2c, 0x2f, 0x35),
+            forest: rgb(0x11, 0x14, 0x12),
+            urban_green: rgb(0x10, 0x13, 0x11),
+            pier: rgb(0x1a, 0x1c, 0x20),
+            tunnel_casing: c(p.bg),
+            casing: c(p.sunken),
+            landuse_dark: c(p.bg),
+            bridge: rgb(0x19, 0x18, 0x14),
+            structure: c(p.controls),
+            path: rgb(0x33, 0x30, 0x2a),
+            cycleway: rgb(0x2a, 0x33, 0x2d),
+            muted: rgb(0x24, 0x26, 0x2b),
+            highway: rgb(0x3b, 0x3e, 0x45),
+            road: rgb(0x2a, 0x2d, 0x33),
+            label: c(p.ink[3]),
+            locality_text: c(p.ink[2]),
+            water: rgb(0x0d, 0x13, 0x1c),
+            water_label: rgb(0x3d, 0x5a, 0x7a),
+            water_label_halo: rgb(0x0d, 0x13, 0x1c),
+            station: rgb(0x6f, 0x8a, 0x6a),
+            peak: rgb(0x8a, 0x7d, 0x66),
+            hillshade_shadow: "#000000".into(),
+            hillshade_highlight: "#9aa4b2".into(),
+            hillshade_accent: "#000000".into(),
+            contour: rgb(0x3a, 0x40, 0x48),
+            contour_label: "rgba(160, 166, 176, 0.7)".into(),
+            contour_halo: c(p.sunken),
+        }
+    } else {
+        Palette {
+            background: rgb(0xee, 0xf0, 0xf2),
+            rail: rgb(0xc3, 0xc7, 0xcd),
+            rail_tie: rgb(0xee, 0xf0, 0xf2),
+            tram: rgb(0xc3, 0xc7, 0xcd),
+            forest: rgb(0xdc, 0xe7, 0xd8),
+            urban_green: rgb(0xdf, 0xe9, 0xdb),
+            pier: rgb(0xe6, 0xe8, 0xeb),
+            tunnel_casing: rgb(0xf6, 0xf7, 0xf8),
+            casing: rgb(0xd2, 0xd6, 0xdb),
+            landuse_dark: rgb(0xe6, 0xe8, 0xeb),
+            bridge: rgb(0xe3, 0xe1, 0xdb),
+            structure: rgb(0xdd, 0xe0, 0xe4),
+            path: rgb(0xcc, 0xc5, 0xb8),
+            cycleway: rgb(0xbf, 0xd3, 0xc4),
+            muted: rgb(0xe3, 0xe5, 0xe9),
+            highway: rgb(0xff, 0xff, 0xff),
+            road: rgb(0xff, 0xff, 0xff),
+            label: c(p.ink[3]),
+            locality_text: c(p.ink[2]),
+            water: rgb(0xc6, 0xd7, 0xe9),
+            water_label: rgb(0x4a, 0x74, 0xa0),
+            water_label_halo: rgb(0xc6, 0xd7, 0xe9),
+            station: rgb(0x55, 0x75, 0x50),
+            peak: rgb(0x75, 0x66, 0x4c),
+            hillshade_shadow: "#2a3240".into(),
+            hillshade_highlight: "#ffffff".into(),
+            hillshade_accent: "#2a3240".into(),
+            contour: rgb(0xc4, 0xbb, 0xaa),
+            contour_label: "rgba(110, 100, 85, 0.8)".into(),
+            contour_halo: rgb(0xee, 0xf0, 0xf2),
+        }
     }
 }
 
@@ -224,8 +264,8 @@ fn css(color: Color32) -> String {
     }
 }
 
-fn style(relief: bool) -> walkers::Style {
-    let waymark = Waymark::new(palette());
+fn style(relief: bool, dark: bool) -> walkers::Style {
+    let waymark = Waymark::new(palette(dark));
     if relief {
         waymark.hillshade("terrain").contours("terrain").build()
     } else {
@@ -368,8 +408,9 @@ pub fn ui(ui: &mut Ui, view: &mut MapView, session: &Session, units: Units, call
         view.track = Some(Track::new(flight, view.color_by));
     }
     let relief = view.basemap == Basemap::Terrain;
-    if relief != view.relief {
-        view.set_relief(relief);
+    let dark = theme::palette().dark;
+    if relief != view.relief || dark != view.dark {
+        view.restyle(relief, dark);
     }
     let size = ui.available_size();
     if new_flight {
@@ -412,7 +453,12 @@ pub fn ui(ui: &mut Ui, view: &mut MapView, session: &Session, units: Units, call
     let map = map
         .show(ui, |ui, response, projector, _memory| {
             let painter = ui.painter().with_clip_rect(response.rect);
-            draw_track(&painter, projector, track, until);
+            // Photos are dark and busy: the line keeps a dark edge on them in both themes
+            let casing = match basemap {
+                Basemap::Satellite => theme::DARK.sunken,
+                Basemap::Map | Basemap::Terrain => theme::sunken(),
+            };
+            draw_track(&painter, projector, track, until, casing);
             draw_events(&painter, projector, flight, track);
             if let Some(home) = home_at(flight, playhead) {
                 draw_home(&painter, projector.project(home).to_pos2());
@@ -513,8 +559,8 @@ fn controls(ui: &mut Ui, view: &mut MapView, map: Rect) {
 
 fn overlay_frame() -> Frame {
     Frame::new()
-        .fill(theme::PANEL.gamma_multiply(0.92))
-        .stroke(Stroke::new(1.0, theme::LINE))
+        .fill(theme::panel().gamma_multiply(0.92))
+        .stroke(Stroke::new(1.0, theme::line()))
         // The radius of the controls inside, plus the margin, so that their washes follow it
         .corner_radius(CornerRadius::same(theme::CONTROL_RADIUS + 3))
         .inner_margin(Margin::same(3))
@@ -569,8 +615,8 @@ fn home_at(flight: &FlightLog, t: f64) -> Option<Position> {
 /// An H in a circle of the size and style of the takeoff and landing points, in the yellow of
 /// the DJI apps' home point
 fn draw_home(painter: &egui::Painter, at: Pos2) {
-    painter.circle(at, 7.0, theme::WARNING, Stroke::new(1.5, theme::SUNKEN));
-    let ink = Stroke::new(1.5, theme::SUNKEN);
+    painter.circle(at, 7.0, theme::warning(), Stroke::new(1.5, theme::sunken()));
+    let ink = Stroke::new(1.5, theme::sunken());
     let (x0, x1) = (at.x - 2.5, at.x + 2.5);
     let (y0, y1) = (at.y - 3.0, at.y + 3.0);
     painter.line_segment([egui::pos2(x0, y0), egui::pos2(x0, y1)], ink);
@@ -593,7 +639,13 @@ fn aircraft_at(flight: &FlightLog, t: f64) -> Option<(Position, Option<f32>)> {
 }
 
 /// The track, all of it or up to a time
-fn draw_track(painter: &egui::Painter, projector: &Projector, track: &Track, until: Option<f64>) {
+fn draw_track(
+    painter: &egui::Painter,
+    projector: &Projector,
+    track: &Track,
+    until: Option<f64>,
+    edge: Color32,
+) {
     let width = 3.5;
     let mut shapes = Vec::new();
     let mut casing = Vec::new();
@@ -613,13 +665,10 @@ fn draw_track(painter: &egui::Painter, projector: &Projector, track: &Track, unt
                 let color = line_color(bucket);
                 // Round ends and round sharp turns, which a polyline leaves notched
                 for &at in round_points(line).iter() {
-                    casing.push(Shape::circle_filled(at, (width + 3.0) / 2.0, theme::SUNKEN));
+                    casing.push(Shape::circle_filled(at, (width + 3.0) / 2.0, edge));
                     shapes.push(Shape::circle_filled(at, width / 2.0, color));
                 }
-                casing.push(Shape::line(
-                    line.clone(),
-                    Stroke::new(width + 3.0, theme::SUNKEN),
-                ));
+                casing.push(Shape::line(line.clone(), Stroke::new(width + 3.0, edge)));
                 shapes.push(Shape::line(std::mem::take(line), Stroke::new(width, color)));
                 return;
             }
@@ -640,7 +689,7 @@ fn draw_track(painter: &egui::Painter, projector: &Projector, track: &Track, unt
                 let from = projector.project(before.position).to_pos2();
                 // In the color of the side it leaves
                 let color = line_color(track.bucket(before.value));
-                missing.extend(dashes(from, at, color, width));
+                missing.extend(dashes(from, at, color, width, edge));
             }
         }
         // Points closer than a point apart add nothing, except the last one
@@ -689,19 +738,14 @@ fn round_points(line: &[Pos2]) -> Vec<Pos2> {
 /// The color of a line of the track, by its bucket of the gradient
 fn line_color(bucket: Option<usize>) -> Color32 {
     let level = bucket.map(|b| (b as f32 + 0.5) / BUCKETS as f32);
-    level.map_or(theme::INK_3, ramp)
+    level.map_or(theme::ink_3(), ramp)
 }
 
 /// A dashed line between the positions on both sides of a break in the track: the aircraft went
 /// from one to the other, by a way the log doesn't tell
-fn dashes(from: Pos2, to: Pos2, color: Color32, width: f32) -> Vec<Shape> {
+fn dashes(from: Pos2, to: Pos2, color: Color32, width: f32, edge: Color32) -> Vec<Shape> {
     let (dash, gap) = (6.0, 4.0);
-    let mut shapes = Shape::dashed_line(
-        &[from, to],
-        Stroke::new(width + 3.0, theme::SUNKEN),
-        dash,
-        gap,
-    );
+    let mut shapes = Shape::dashed_line(&[from, to], Stroke::new(width + 3.0, edge), dash, gap);
     shapes.extend(Shape::dashed_line(
         &[from, to],
         Stroke::new(width, color),
@@ -732,14 +776,14 @@ fn draw_events(painter: &egui::Painter, projector: &Projector, flight: &FlightLo
             continue;
         };
         let at = projector.project(position).to_pos2();
-        painter.circle(at, 7.0, theme::SUNKEN, Stroke::new(1.5, theme::INK));
+        painter.circle(at, 7.0, theme::sunken(), Stroke::new(1.5, theme::ink()));
         let d = if up { -1.0 } else { 1.0 };
         let chevron = vec![
             at + vec2(-3.0, 1.5 * -d),
             at + vec2(0.0, 1.5 * d),
             at + vec2(3.0, 1.5 * -d),
         ];
-        painter.add(Shape::line(chevron, Stroke::new(1.5, theme::INK)));
+        painter.add(Shape::line(chevron, Stroke::new(1.5, theme::ink())));
     }
 }
 
@@ -747,7 +791,7 @@ fn draw_events(painter: &egui::Painter, projector: &Projector, flight: &FlightLo
 fn draw_aircraft(painter: &egui::Painter, at: Pos2, heading: Option<f32>) {
     painter.circle_filled(at, 16.0, theme::ACCENT.gamma_multiply(0.18));
     let Some(heading) = heading else {
-        painter.circle(at, 5.0, theme::INK, Stroke::new(2.0, theme::SUNKEN));
+        painter.circle(at, 5.0, theme::ink(), Stroke::new(2.0, theme::sunken()));
         return;
     };
     let (sin, cos) = heading.to_radians().sin_cos();
@@ -761,16 +805,16 @@ fn draw_aircraft(painter: &egui::Painter, at: Pos2, heading: Option<f32>) {
     );
     painter.add(Shape::closed_line(
         vec![tip, right, notch, left],
-        Stroke::new(3.0, theme::SUNKEN),
+        Stroke::new(3.0, theme::sunken()),
     ));
     painter.add(Shape::convex_polygon(
         vec![tip, right, notch],
-        theme::INK,
+        theme::ink(),
         Stroke::NONE,
     ));
     painter.add(Shape::convex_polygon(
         vec![tip, notch, left],
-        theme::INK,
+        theme::ink(),
         Stroke::NONE,
     ));
 }
@@ -813,7 +857,7 @@ fn legend(ui: &mut Ui, map: Rect, track: &Track, units: Units) {
                         ui.label(
                             egui::RichText::new(track.color_by.label())
                                 .font(font.clone())
-                                .color(theme::INK_3),
+                                .color(theme::ink_3()),
                         );
                         let label = |v: f32| match track.quantity {
                             Some(q) => format!(
@@ -826,7 +870,7 @@ fn legend(ui: &mut Ui, map: Rect, track: &Track, units: Units) {
                         ui.label(
                             egui::RichText::new(label(lo))
                                 .font(font.clone())
-                                .color(theme::INK_2),
+                                .color(theme::ink_2()),
                         );
                         let (bar, _) =
                             ui.allocate_exact_size(vec2(96.0, 6.0), egui::Sense::hover());
@@ -843,7 +887,7 @@ fn legend(ui: &mut Ui, map: Rect, track: &Track, units: Units) {
                         ui.label(
                             egui::RichText::new(label(hi))
                                 .font(font)
-                                .color(theme::INK_2),
+                                .color(theme::ink_2()),
                         );
                     });
                 });
@@ -860,7 +904,7 @@ fn attribution(ui: &mut Ui, map: Rect, attributions: &[walkers::sources::Attribu
             .layout(Layout::bottom_up(Align::Max)),
         |ui| {
             Frame::new()
-                .fill(theme::SUNKEN.gamma_multiply(0.75))
+                .fill(theme::sunken().gamma_multiply(0.75))
                 .corner_radius(CornerRadius::same(theme::CONTROL_RADIUS))
                 .inner_margin(Margin::symmetric(6, 2))
                 .show(ui, |ui| {
@@ -882,12 +926,12 @@ fn attribution(ui: &mut Ui, map: Rect, attributions: &[walkers::sources::Attribu
 fn credit_link(ui: &mut Ui, credit: &walkers::sources::Attribution) {
     let galley =
         ui.painter()
-            .layout_no_wrap(credit.text.to_owned(), theme::body(10.0), theme::INK_3);
+            .layout_no_wrap(credit.text.to_owned(), theme::body(10.0), theme::ink_3());
     let (rect, response) = ui.allocate_exact_size(galley.size(), egui::Sense::click());
     let color = if response.hovered() {
-        theme::INK
+        theme::ink()
     } else {
-        theme::INK_3
+        theme::ink_3()
     };
     ui.painter().galley(rect.min, galley, color);
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Link, true, credit.text));

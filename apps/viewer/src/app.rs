@@ -49,6 +49,8 @@ const UNITS_KEY: &str = "units";
 const BASEMAP_KEY: &str = "basemap";
 /// Where the choice to show the sticks over the map is saved
 const STICKS_KEY: &str = "sticks";
+/// Where the theme is saved
+const THEME_KEY: &str = "theme";
 
 pub struct ViewerApp {
     pub session: Session,
@@ -62,6 +64,7 @@ pub struct ViewerApp {
     pub settings: Settings,
     /// Chosen in the settings, kept between launches
     pub units: Units,
+    pub theme: theme::Choice,
     /// The backend itself, to give it the key: the session only knows the trait
     backend: Arc<MemoryBackend>,
     /// A log was opened and waits for its keys: it opens once they are fetched
@@ -75,7 +78,11 @@ pub struct ViewerApp {
 
 impl ViewerApp {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
-        theme::apply(&cc.egui_ctx);
+        let choice: theme::Choice = cc
+            .storage
+            .and_then(|storage| eframe::get_value(storage, THEME_KEY))
+            .unwrap_or_default();
+        theme::apply(&cc.egui_ctx, choice);
         // The vector map draws with wgpu, which eframe always uses here
         walkers::install_renderer(cc.wgpu_render_state.as_ref());
         // The page has one thread: the backend is shared without being Send there
@@ -112,6 +119,7 @@ impl ViewerApp {
                 .storage
                 .and_then(|storage| eframe::get_value(storage, UNITS_KEY))
                 .unwrap_or_default(),
+            theme: choice,
             backend,
             waiting: false,
             jobs: Jobs::new(&cc.egui_ctx),
@@ -183,6 +191,11 @@ impl ViewerApp {
             .and_then(|b| crate::panels::map::Basemap::from_name(b.to_str()?))
         {
             self.map.basemap = basemap;
+        }
+        if let Some(choice) =
+            var_os("VIEWER_THEME").and_then(|t| theme::Choice::from_name(t.to_str()?))
+        {
+            self.theme = choice;
         }
         self.screenshot = var_os("VIEWER_SCREENSHOT").map(|path| Screenshot {
             path: path.into(),
@@ -420,6 +433,12 @@ struct Screenshot {
 
 impl eframe::App for ViewerApp {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        // The choice of the settings, then the palette of the theme egui resolved from it and
+        // from the system, for everything drawn in this frame
+        if ctx.options(|o| o.theme_preference) != self.theme.into() {
+            ctx.set_theme(self.theme);
+        }
+        theme::follow(ctx);
         for ended in self.jobs.poll() {
             self.ended(ended);
         }
@@ -448,6 +467,7 @@ impl eframe::App for ViewerApp {
         eframe::set_value(storage, UNITS_KEY, &self.units);
         eframe::set_value(storage, BASEMAP_KEY, &self.map.basemap);
         eframe::set_value(storage, STICKS_KEY, &self.map.sticks);
+        eframe::set_value(storage, THEME_KEY, &self.theme);
     }
 
     /// Only what the app saves itself: egui's memory holds the zoom of charts of past flights

@@ -173,9 +173,9 @@ fn ink_on(fill: Color32) -> Color32 {
     let [r, g, b, _] = fill.to_array();
     let luminance = 0.2126 * f32::from(r) + 0.7152 * f32::from(g) + 0.0722 * f32::from(b);
     if luminance > 150.0 {
-        theme::CHROME
+        theme::chrome()
     } else {
-        theme::INK
+        theme::ink()
     }
 }
 

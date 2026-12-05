@@ -1,52 +1,223 @@
 //! Design tokens and the egui style made from them. Every color, size and font of the viewer comes
 //! from here: panels and widgets never pick their own.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 use egui::epaint::text::VariationCoords;
 use egui::epaint::Shadow;
 use egui::{
     Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, FontTweak, Margin,
-    Stroke, TextStyle, Visuals,
+    Stroke, TextStyle, Theme, ThemePreference, Visuals,
 };
 use flight_model::{BatteryChannel, Channel, Flag, StateCategory, StateValue};
+use serde::{Deserialize, Serialize};
 
-// Surfaces, in steps of near-black
-
-/// Window frame, behind the inset content
-pub const CHROME: Color32 = Color32::from_rgb(0x0b, 0x0c, 0x0e);
-/// Content panels
-pub const BG: Color32 = Color32::from_rgb(0x13, 0x14, 0x17);
-/// What floats: menus, toasts, tooltips
-pub const PANEL: Color32 = Color32::from_rgb(0x18, 0x19, 0x1d);
-/// Buttons and controls
-pub const CONTROLS: Color32 = Color32::from_rgb(0x1f, 0x21, 0x25);
-/// Wells and inputs
-pub const SUNKEN: Color32 = Color32::from_rgb(0x08, 0x09, 0x0b);
-
-// Ink: one color, four levels. The first three pass 4.5:1 on `BG`, the fourth is for idle icons
-// and disabled controls only.
-
-pub const INK: Color32 = Color32::from_rgb(0xec, 0xee, 0xf1);
-pub const INK_2: Color32 = ink(0.72);
-pub const INK_3: Color32 = ink(0.56);
-pub const INK_4: Color32 = ink(0.40);
-
-const fn ink(alpha: f32) -> Color32 {
-    let a = (alpha * 255.0) as u8;
-    Color32::from_rgba_unmultiplied_const(0xec, 0xee, 0xf1, a)
+/// The theme chosen in the settings, kept between launches
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum Choice {
+    Light,
+    Dark,
+    /// The one of the system, followed when it changes
+    #[default]
+    System,
 }
 
-// Lines and washes: white laid over any surface, so states read the same everywhere
+impl Choice {
+    pub const ALL: [Choice; 3] = [Choice::System, Choice::Light, Choice::Dark];
 
-pub const LINE: Color32 = white(0.12);
-pub const WASH: Color32 = white(0.05);
-pub const WASH_SELECTED: Color32 = white(0.08);
-pub const WASH_HOVER: Color32 = white(0.10);
+    pub fn label(self) -> &'static str {
+        match self {
+            Choice::Light => "Light",
+            Choice::Dark => "Dark",
+            Choice::System => "System",
+        }
+    }
 
-const fn white(alpha: f32) -> Color32 {
-    let a = (alpha * 255.0) as u8;
-    Color32::from_rgba_unmultiplied_const(255, 255, 255, a)
+    /// From the name given at launch, for screenshots: light, dark or system
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn from_name(name: &str) -> Option<Choice> {
+        match name {
+            "light" => Some(Choice::Light),
+            "dark" => Some(Choice::Dark),
+            "system" => Some(Choice::System),
+            _ => None,
+        }
+    }
+}
+
+impl From<Choice> for ThemePreference {
+    fn from(choice: Choice) -> Self {
+        match choice {
+            Choice::Light => ThemePreference::Light,
+            Choice::Dark => ThemePreference::Dark,
+            Choice::System => ThemePreference::System,
+        }
+    }
+}
+
+/// The colors that change with the theme. Everything else (the accent, the colors of the
+/// states) reads on both.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Palette {
+    pub dark: bool,
+    /// Window frame, behind the inset content
+    pub chrome: Color32,
+    /// Content panels
+    pub bg: Color32,
+    /// What floats: menus, toasts, tooltips
+    pub panel: Color32,
+    /// Buttons and controls
+    pub controls: Color32,
+    /// Wells and inputs
+    pub sunken: Color32,
+    /// Ink: one color, four levels. The first three pass 4.5:1 on the surfaces, the fourth is
+    /// for idle icons and disabled controls only.
+    pub ink: [Color32; 4],
+    /// Lines and washes: the ink laid over any surface, so that states read the same everywhere
+    pub line: Color32,
+    pub wash: Color32,
+    pub wash_selected: Color32,
+    pub wash_hover: Color32,
+    pub warning: Color32,
+    pub error: Color32,
+    pub success: Color32,
+    /// The one shadow, for what floats
+    pub shadow: Shadow,
+}
+
+pub const DARK: Palette = Palette {
+    dark: true,
+    chrome: Color32::from_rgb(0x0b, 0x0c, 0x0e),
+    bg: Color32::from_rgb(0x13, 0x14, 0x17),
+    panel: Color32::from_rgb(0x18, 0x19, 0x1d),
+    controls: Color32::from_rgb(0x1f, 0x21, 0x25),
+    sunken: Color32::from_rgb(0x08, 0x09, 0x0b),
+    ink: inks([0xec, 0xee, 0xf1], [1.0, 0.72, 0.56, 0.40]),
+    line: tint(255, 0.12),
+    wash: tint(255, 0.05),
+    wash_selected: tint(255, 0.08),
+    wash_hover: tint(255, 0.10),
+    warning: Color32::from_rgb(0xf0, 0xb4, 0x3c),
+    error: Color32::from_rgb(0xf2, 0x5f, 0x5c),
+    success: Color32::from_rgb(0x4c, 0xc7, 0x8a),
+    shadow: Shadow {
+        offset: [0, 8],
+        blur: 24,
+        spread: 0,
+        color: Color32::from_black_alpha(140),
+    },
+};
+
+pub const LIGHT: Palette = Palette {
+    dark: false,
+    chrome: Color32::from_rgb(0xec, 0xee, 0xf1),
+    bg: Color32::from_rgb(0xfb, 0xfb, 0xfc),
+    panel: Color32::from_rgb(0xff, 0xff, 0xff),
+    controls: Color32::from_rgb(0xe8, 0xea, 0xee),
+    sunken: Color32::from_rgb(0xdf, 0xe2, 0xe7),
+    // Dark ink is thinner than light ink at the same alpha: its levels are a little stronger
+    ink: inks([0x16, 0x18, 0x1d], [1.0, 0.78, 0.64, 0.50]),
+    line: tint(0, 0.12),
+    wash: tint(0, 0.04),
+    wash_selected: tint(0, 0.06),
+    wash_hover: tint(0, 0.08),
+    warning: Color32::from_rgb(0xb8, 0x7a, 0x0b),
+    error: Color32::from_rgb(0xd6, 0x3a, 0x37),
+    success: Color32::from_rgb(0x1f, 0x9d, 0x60),
+    shadow: Shadow {
+        offset: [0, 8],
+        blur: 24,
+        spread: 0,
+        color: Color32::from_black_alpha(36),
+    },
+};
+
+const fn inks(rgb: [u8; 3], alphas: [f32; 4]) -> [Color32; 4] {
+    [
+        ink_at(rgb, alphas[0]),
+        ink_at(rgb, alphas[1]),
+        ink_at(rgb, alphas[2]),
+        ink_at(rgb, alphas[3]),
+    ]
+}
+
+const fn ink_at(rgb: [u8; 3], alpha: f32) -> Color32 {
+    Color32::from_rgba_unmultiplied_const(rgb[0], rgb[1], rgb[2], (alpha * 255.0) as u8)
+}
+
+const fn tint(level: u8, alpha: f32) -> Color32 {
+    Color32::from_rgba_unmultiplied_const(level, level, level, (alpha * 255.0) as u8)
+}
+
+/// Whether the light palette is the one in use: set once per frame from egui's theme
+static LIGHT_IN_USE: AtomicBool = AtomicBool::new(false);
+
+/// The palette in use
+pub fn palette() -> &'static Palette {
+    if LIGHT_IN_USE.load(Ordering::Relaxed) {
+        &LIGHT
+    } else {
+        &DARK
+    }
+}
+
+/// Follows egui's theme, which follows the choice and the system: once per frame, before drawing
+pub fn follow(ctx: &egui::Context) {
+    let light = ctx.theme() == Theme::Light;
+    LIGHT_IN_USE.store(light, Ordering::Relaxed);
+}
+
+pub fn chrome() -> Color32 {
+    palette().chrome
+}
+pub fn bg() -> Color32 {
+    palette().bg
+}
+pub fn panel() -> Color32 {
+    palette().panel
+}
+pub fn controls() -> Color32 {
+    palette().controls
+}
+pub fn sunken() -> Color32 {
+    palette().sunken
+}
+pub fn ink() -> Color32 {
+    palette().ink[0]
+}
+pub fn ink_2() -> Color32 {
+    palette().ink[1]
+}
+pub fn ink_3() -> Color32 {
+    palette().ink[2]
+}
+pub fn ink_4() -> Color32 {
+    palette().ink[3]
+}
+pub fn line() -> Color32 {
+    palette().line
+}
+pub fn wash() -> Color32 {
+    palette().wash
+}
+pub fn wash_selected() -> Color32 {
+    palette().wash_selected
+}
+pub fn wash_hover() -> Color32 {
+    palette().wash_hover
+}
+pub fn warning() -> Color32 {
+    palette().warning
+}
+pub fn error() -> Color32 {
+    palette().error
+}
+pub fn success() -> Color32 {
+    palette().success
+}
+pub fn shadow() -> Shadow {
+    palette().shadow
 }
 
 /// `color` laid over `surface`, as one opaque color: for drawings made of several shapes, whose
@@ -64,9 +235,6 @@ pub fn over(color: Color32, surface: Color32) -> Color32 {
 
 /// The one accent: primary action, selection, focus and the playhead
 pub const ACCENT: Color32 = Color32::from_rgb(0x2f, 0x8c, 0xff);
-pub const WARNING: Color32 = Color32::from_rgb(0xf0, 0xb4, 0x3c);
-pub const ERROR: Color32 = Color32::from_rgb(0xf2, 0x5f, 0x5c);
-pub const SUCCESS: Color32 = Color32::from_rgb(0x4c, 0xc7, 0x8a);
 
 // Shapes
 
@@ -78,13 +246,6 @@ pub const PANEL_RADIUS: u8 = 8;
 /// Frame around the inset content
 pub const PANEL_GAP: i8 = 8;
 pub const ICON_SIZE: f32 = 16.0;
-/// The one shadow, for what floats
-pub const SHADOW: Shadow = Shadow {
-    offset: [0, 8],
-    blur: 24,
-    spread: 0,
-    color: Color32::from_black_alpha(140),
-};
 
 // Type
 
@@ -176,20 +337,27 @@ fn install_fonts(ctx: &egui::Context) {
 }
 
 /// One color per channel, the same in the charts, the telemetry and the track. Channels with no
-/// color of their own are drawn in ink.
+/// color of their own are drawn in ink. The light theme takes deeper ones, readable on white.
 pub fn channel_color(channel: Channel) -> Color32 {
+    let dark = palette().dark;
+    let pick = |on_dark: [u8; 3], on_light: [u8; 3]| {
+        let [r, g, b] = if dark { on_dark } else { on_light };
+        Color32::from_rgb(r, g, b)
+    };
     match channel {
         Channel::HeightAboveTakeoff | Channel::AltitudeMsl | Channel::VisionHeight => {
-            Color32::from_rgb(0x59, 0xc3, 0xe8)
+            pick([0x59, 0xc3, 0xe8], [0x15, 0x86, 0xb8])
         }
-        Channel::HorizontalSpeed => Color32::from_rgb(0x5f, 0xd3, 0x8d),
-        Channel::VerticalSpeed => Color32::from_rgb(0xf0, 0x7f, 0xa8),
+        Channel::HorizontalSpeed => pick([0x5f, 0xd3, 0x8d], [0x1e, 0x95, 0x55]),
+        Channel::VerticalSpeed => pick([0xf0, 0x7f, 0xa8], [0xd0, 0x3f, 0x76]),
         Channel::Battery(_, BatteryChannel::ChargeLevel | BatteryChannel::Voltage) => {
-            Color32::from_rgb(0xf0, 0xb9, 0x4a)
+            pick([0xf0, 0xb9, 0x4a], [0xb3, 0x78, 0x05])
         }
-        Channel::DistanceToHome | Channel::DistanceTraveled => Color32::from_rgb(0xb6, 0x8c, 0xf5),
-        Channel::Signal(_) => Color32::from_rgb(0x8f, 0xa3, 0xb8),
-        _ => INK_2,
+        Channel::DistanceToHome | Channel::DistanceTraveled => {
+            pick([0xb6, 0x8c, 0xf5], [0x85, 0x55, 0xd8])
+        }
+        Channel::Signal(_) => pick([0x8f, 0xa3, 0xb8], [0x5a, 0x6e, 0x84]),
+        _ => ink_2(),
     }
 }
 
@@ -211,14 +379,14 @@ pub fn state_color(channel: Channel, value: &StateValue) -> Option<Color32> {
     let on = value.category == C::On;
     match channel {
         Channel::OnGround => Some(if on { states::NEUTRAL } else { states::NORMAL }),
-        Channel::MotorsOn => on.then_some(SUCCESS),
+        Channel::MotorsOn => on.then_some(success()),
         Channel::GoHomeStatus => on.then_some(states::AUTOMATIC),
-        Channel::Flag(Flag::CriticalBattery | Flag::MotorBlocked) => on.then_some(ERROR),
-        Channel::Flag(_) => on.then_some(WARNING),
+        Channel::Flag(Flag::CriticalBattery | Flag::MotorBlocked) => on.then_some(error()),
+        Channel::Flag(_) => on.then_some(warning()),
         _ => match value.category {
             C::Off => None,
             C::Positioning => Some(states::NORMAL),
-            C::Sport | C::Attitude | C::Manual => Some(WARNING),
+            C::Sport | C::Attitude | C::Manual => Some(warning()),
             C::Intelligent => Some(states::ASSISTED),
             C::Takeoff | C::Landing | C::ReturnHome => Some(states::AUTOMATIC),
             C::On | C::Other => Some(states::NEUTRAL),
@@ -226,10 +394,13 @@ pub fn state_color(channel: Channel, value: &StateValue) -> Option<Color32> {
     }
 }
 
-/// Sets the style of the whole app
-pub fn apply(ctx: &egui::Context) {
+/// Sets the style of the whole app, for both themes, and the theme chosen
+pub fn apply(ctx: &egui::Context, choice: Choice) {
     install_fonts(ctx);
-    ctx.set_visuals(visuals());
+    ctx.set_visuals_of(Theme::Dark, visuals(&DARK));
+    ctx.set_visuals_of(Theme::Light, visuals(&LIGHT));
+    ctx.set_theme(choice);
+    follow(ctx);
     ctx.all_styles_mut(|style| {
         style.text_styles = [
             (TextStyle::Heading, semibold(20.0)),
@@ -249,46 +420,52 @@ pub fn apply(ctx: &egui::Context) {
     });
 }
 
-fn visuals() -> Visuals {
-    let mut visuals = Visuals::dark();
-    visuals.panel_fill = BG;
-    visuals.window_fill = PANEL;
-    visuals.window_stroke = Stroke::new(1.0, LINE);
-    visuals.window_shadow = SHADOW;
-    visuals.popup_shadow = SHADOW;
+fn visuals(p: &Palette) -> Visuals {
+    let mut visuals = if p.dark {
+        Visuals::dark()
+    } else {
+        Visuals::light()
+    };
+    let ink = p.ink[0];
+    visuals.override_text_color = None;
+    visuals.panel_fill = p.bg;
+    visuals.window_fill = p.panel;
+    visuals.window_stroke = Stroke::new(1.0, p.line);
+    visuals.window_shadow = p.shadow;
+    visuals.popup_shadow = p.shadow;
     visuals.window_corner_radius = CornerRadius::same(PANEL_RADIUS);
     visuals.menu_corner_radius = CornerRadius::same(CONTROL_RADIUS);
-    visuals.extreme_bg_color = SUNKEN;
-    visuals.faint_bg_color = WASH;
-    visuals.weak_text_color = Some(INK_3);
+    visuals.extreme_bg_color = p.sunken;
+    visuals.faint_bg_color = p.wash;
+    visuals.weak_text_color = Some(p.ink[2]);
     visuals.hyperlink_color = ACCENT;
-    visuals.warn_fg_color = WARNING;
-    visuals.error_fg_color = ERROR;
+    visuals.warn_fg_color = p.warning;
+    visuals.error_fg_color = p.error;
     visuals.selection.bg_fill = ACCENT.gamma_multiply(0.45);
     visuals.selection.stroke = Stroke::new(1.0, ACCENT);
-    visuals.text_cursor.stroke = Stroke::new(2.0, INK);
+    visuals.text_cursor.stroke = Stroke::new(2.0, ink);
     visuals.interact_cursor = Some(egui::CursorIcon::PointingHand);
 
     let radius = CornerRadius::same(CONTROL_RADIUS);
     let widgets = &mut visuals.widgets;
-    for (state, fill, text) in [
-        (&mut widgets.noninteractive, Color32::TRANSPARENT, INK),
-        (&mut widgets.inactive, CONTROLS, INK),
-        (&mut widgets.hovered, CONTROLS, INK),
-        (&mut widgets.active, CONTROLS, INK),
-        (&mut widgets.open, CONTROLS, INK),
+    for (state, fill) in [
+        (&mut widgets.noninteractive, Color32::TRANSPARENT),
+        (&mut widgets.inactive, p.controls),
+        (&mut widgets.hovered, p.controls),
+        (&mut widgets.active, p.controls),
+        (&mut widgets.open, p.controls),
     ] {
         state.bg_fill = fill;
         state.weak_bg_fill = fill;
-        state.bg_stroke = Stroke::new(1.0, LINE);
-        state.fg_stroke = Stroke::new(1.0, text);
+        state.bg_stroke = Stroke::new(1.0, p.line);
+        state.fg_stroke = Stroke::new(1.0, ink);
         state.corner_radius = radius;
         // Widgets don't grow on hover
         state.expansion = 0.0;
     }
-    widgets.noninteractive.bg_stroke = Stroke::new(1.0, LINE);
+    widgets.noninteractive.bg_stroke = Stroke::new(1.0, p.line);
     widgets.inactive.bg_stroke = Stroke::NONE;
-    widgets.hovered.bg_stroke = Stroke::new(1.0, WASH_HOVER);
+    widgets.hovered.bg_stroke = Stroke::new(1.0, p.wash_hover);
     widgets.active.bg_stroke = Stroke::new(1.0, ACCENT);
     visuals
 }
@@ -328,21 +505,28 @@ mod tests {
 
     #[test]
     fn text_levels_are_readable_on_every_surface() {
-        for surface in [CHROME, BG, PANEL, CONTROLS] {
-            for ink in [INK, INK_2, INK_3] {
-                assert!(contrast(ink, surface) >= 4.5, "{ink:?} on {surface:?}");
+        for p in [DARK, LIGHT] {
+            for surface in [p.chrome, p.bg, p.panel, p.controls] {
+                for ink in &p.ink[..3] {
+                    assert!(contrast(*ink, surface) >= 4.5, "{ink:?} on {surface:?}");
+                }
+                // Idle icons and controls: 3:1
+                assert!(
+                    contrast(p.ink[3], surface) >= 3.0,
+                    "{:?} on {surface:?}",
+                    p.ink[3]
+                );
             }
-            // Idle icons and controls: 3:1
-            assert!(contrast(INK_4, surface) >= 3.0, "INK_4 on {surface:?}");
         }
     }
 
     #[test]
     fn over_is_opaque_and_keeps_opaque_colors() {
-        assert_eq!(over(INK, BG), INK);
-        let blended = over(INK_4, BG);
+        let [ink, .., ink_4] = DARK.ink;
+        assert_eq!(over(ink, DARK.bg), ink);
+        let blended = over(ink_4, DARK.bg);
         assert_eq!(blended.a(), 255);
-        assert!(blended.r() > BG.r() && blended.r() < INK.r());
+        assert!(blended.r() > DARK.bg.r() && blended.r() < ink.r());
     }
 
     #[test]
@@ -362,13 +546,22 @@ mod tests {
 
     #[test]
     fn channel_colors_are_readable_on_the_panels() {
-        for channel in [
-            Channel::HeightAboveTakeoff,
-            Channel::HorizontalSpeed,
-            Channel::VerticalSpeed,
-            Channel::DistanceToHome,
-        ] {
-            assert!(contrast(channel_color(channel), BG) >= 3.0, "{channel:?}");
+        for (light, p) in [(false, DARK), (true, LIGHT)] {
+            LIGHT_IN_USE.store(light, Ordering::Relaxed);
+            for channel in [
+                Channel::HeightAboveTakeoff,
+                Channel::HorizontalSpeed,
+                Channel::VerticalSpeed,
+                Channel::Battery(flight_model::BatteryId::Total, BatteryChannel::ChargeLevel),
+                Channel::DistanceToHome,
+                Channel::Signal(flight_model::Link::Uplink),
+            ] {
+                assert!(
+                    contrast(channel_color(channel), p.bg) >= 3.0,
+                    "{channel:?} {light}"
+                );
+            }
         }
+        LIGHT_IN_USE.store(false, Ordering::Relaxed);
     }
 }

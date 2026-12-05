@@ -41,16 +41,16 @@ fn row(ui: &mut Ui, event: &Event, since_start: f64, current: bool) -> bool {
     let painter = ui.painter();
     let radius = CornerRadius::same(theme::CONTROL_RADIUS);
     if current {
-        painter.rect_filled(rect, radius, theme::WASH_SELECTED);
+        painter.rect_filled(rect, radius, theme::wash_selected());
     }
     if response.hovered() {
-        painter.rect_filled(rect, radius, theme::WASH);
+        painter.rect_filled(rect, radius, theme::wash());
     }
     let color = match event.severity {
-        Severity::Info => theme::INK_3,
-        Severity::Caution => theme::INK_2,
-        Severity::Warning => theme::WARNING,
-        Severity::Critical => theme::ERROR,
+        Severity::Info => theme::ink_3(),
+        Severity::Caution => theme::ink_2(),
+        Severity::Warning => theme::warning(),
+        Severity::Critical => theme::error(),
     };
     let y = rect.center().y;
     painter.circle_filled(egui::pos2(rect.left() + 7.0, y), 2.5, color);
@@ -59,20 +59,20 @@ fn row(ui: &mut Ui, event: &Event, since_start: f64, current: bool) -> bool {
         Align2::LEFT_CENTER,
         crate::shell::clock(since_start),
         theme::mono(12.0),
-        theme::INK_3,
+        theme::ink_3(),
     );
     let text_rect = rect
         .with_min_x(rect.left() + 62.0)
         .shrink2(Vec2::new(0.0, 2.0));
     // One line, cut with an ellipsis: the whole text is in the tooltip
     let mut job =
-        egui::text::LayoutJob::simple_singleline(text.to_owned(), theme::body(13.0), theme::INK);
+        egui::text::LayoutJob::simple_singleline(text.to_owned(), theme::body(13.0), theme::ink());
     job.wrap = egui::text::TextWrapping::truncate_at_width(text_rect.width());
     let galley = painter.layout_job(job);
     painter.galley(
         egui::pos2(text_rect.left(), y - galley.size().y / 2.0),
         galley,
-        theme::INK,
+        theme::ink(),
     );
     response
         .on_hover_cursor(egui::CursorIcon::PointingHand)

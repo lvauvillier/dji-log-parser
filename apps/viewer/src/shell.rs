@@ -29,7 +29,7 @@ const SPEEDS: [(f64, &str); 6] = [
 ];
 
 pub fn ui(app: &mut ViewerApp, ui: &mut Ui) {
-    let chrome = Frame::new().fill(theme::CHROME);
+    let chrome = Frame::new().fill(theme::chrome());
     egui::Panel::top("top_bar")
         .frame(chrome.inner_margin(Margin::symmetric(theme::PANEL_GAP, 6)))
         .show_separator_line(false)
@@ -42,8 +42,8 @@ pub fn ui(app: &mut ViewerApp, ui: &mut Ui) {
         .frame(chrome.inner_margin(Margin::symmetric(theme::PANEL_GAP, 0)))
         .show(ui, |ui| {
             Frame::new()
-                .fill(theme::BG)
-                .stroke(Stroke::new(1.0, theme::LINE))
+                .fill(theme::bg())
+                .stroke(Stroke::new(1.0, theme::line()))
                 .corner_radius(CornerRadius::same(theme::PANEL_RADIUS))
                 .inner_margin(1)
                 .show(ui, |ui| {
@@ -68,9 +68,14 @@ pub fn ui(app: &mut ViewerApp, ui: &mut Ui) {
                 });
         });
     let busy = app.is_busy();
-    if let Some(action) =
-        crate::settings::ui(&mut app.settings, &app.key, &mut app.units, busy, ui.ctx())
-    {
+    if let Some(action) = crate::settings::ui(
+        &mut app.settings,
+        &app.key,
+        &mut app.units,
+        &mut app.theme,
+        busy,
+        ui.ctx(),
+    ) {
         app.settings_action(action);
     }
     drop_target(ui);
@@ -88,12 +93,12 @@ fn top_bar(app: &mut ViewerApp, ui: &mut Ui) {
             ui.label(
                 egui::RichText::new(title(flight))
                     .font(theme::semibold(14.0))
-                    .color(theme::INK),
+                    .color(theme::ink()),
             );
             if let Some(start) = flight.summary.start {
                 ui.label(
                     egui::RichText::new(start.format("%Y-%m-%d %H:%M UTC").to_string())
-                        .color(theme::INK_3),
+                        .color(theme::ink_3()),
                 );
             }
             if flight.summary.warnings > 0 {
@@ -112,7 +117,7 @@ fn top_bar(app: &mut ViewerApp, ui: &mut Ui) {
                 ui.label(
                     egui::RichText::new(format!("{activity}{dots:<3}"))
                         .font(theme::mono(12.0))
-                        .color(theme::INK_3),
+                        .color(theme::ink_3()),
                 );
                 ui.ctx().request_repaint_after_secs(1.0 / 3.0);
             }
@@ -138,21 +143,21 @@ fn empty_state(app: &mut ViewerApp, ui: &mut Ui) {
         painter,
         Rect::from_center_size(center - Vec2::new(0.0, 70.0), Vec2::splat(48.0)),
         Icon::Aircraft,
-        theme::INK_4,
+        theme::ink_4(),
     );
     painter.text(
         center - Vec2::new(0.0, 20.0),
         Align2::CENTER_CENTER,
         "Open a flight log",
         theme::semibold(20.0),
-        theme::INK,
+        theme::ink(),
     );
     painter.text(
         center + Vec2::new(0.0, 8.0),
         Align2::CENTER_CENTER,
         "Drop a DJI flight record (.txt) here, or choose one.",
         theme::body(14.0),
-        theme::INK_3,
+        theme::ink_3(),
     );
     let button = Rect::from_center_size(
         center + Vec2::new(0.0, 52.0),
@@ -208,7 +213,7 @@ fn timeline(app: &mut ViewerApp, ui: &mut Ui) {
             ui.label(
                 egui::RichText::new(clock)
                     .font(theme::mono(13.0))
-                    .color(theme::INK_2),
+                    .color(theme::ink_2()),
             );
             ui.add_space(8.0);
 
@@ -249,7 +254,7 @@ fn scrubber(ui: &mut Ui, flight: Option<&FlightLog>, playhead: f64) -> Option<f6
     );
     let painter = ui.painter();
     let radius = CornerRadius::same(theme::CONTROL_RADIUS);
-    painter.rect_filled(bar, radius, theme::SUNKEN);
+    painter.rect_filled(bar, radius, theme::sunken());
     let flight = flight?;
     let (start, end) = (first(flight), last(flight));
     if end <= start {
@@ -266,8 +271,8 @@ fn scrubber(ui: &mut Ui, flight: Option<&FlightLog>, playhead: f64) -> Option<f6
     painter.circle(
         egui::pos2(px, bar.center().y),
         KNOB_RADIUS,
-        theme::INK,
-        Stroke::new(2.0, theme::CHROME),
+        theme::ink(),
+        Stroke::new(2.0, theme::chrome()),
     );
 
     // The time moves sideways, as on the charts
@@ -312,7 +317,7 @@ fn hover(
             egui::pos2(x, bar.top() - 3.0),
             egui::pos2(x, bar.bottom() + 3.0),
         ],
-        Stroke::new(1.0, theme::INK_3),
+        Stroke::new(1.0, theme::ink_3()),
     );
     let near = flight
         .events
@@ -340,12 +345,12 @@ fn hover(
                     .as_deref()
                     .unwrap_or(crate::panels::event_label(event.kind));
                 ui.horizontal(|ui| {
-                    ui.label(egui::RichText::new(time).font(mono).color(theme::INK_3));
+                    ui.label(egui::RichText::new(time).font(mono).color(theme::ink_3()));
                     ui.label(egui::RichText::new(text).color(severity_color(event.severity)));
                 });
             }
             None => {
-                ui.label(egui::RichText::new(time).font(mono).color(theme::INK));
+                ui.label(egui::RichText::new(time).font(mono).color(theme::ink()));
             }
         }
     });
@@ -358,10 +363,10 @@ const EVENT_HOVER_DISTANCE: f32 = 5.0;
 /// The color of an event, by how much it matters
 fn severity_color(severity: flight_model::Severity) -> egui::Color32 {
     match severity {
-        flight_model::Severity::Info => theme::INK_2,
-        flight_model::Severity::Caution => theme::INK,
-        flight_model::Severity::Warning => theme::WARNING,
-        flight_model::Severity::Critical => theme::ERROR,
+        flight_model::Severity::Info => theme::ink_2(),
+        flight_model::Severity::Caution => theme::ink(),
+        flight_model::Severity::Warning => theme::warning(),
+        flight_model::Severity::Critical => theme::error(),
     }
 }
 
@@ -407,7 +412,7 @@ fn drop_target(ui: &Ui) {
         Align2::CENTER_CENTER,
         "Drop to open the flight",
         theme::body(20.0),
-        theme::INK,
+        theme::ink(),
     );
 }
 
@@ -422,25 +427,25 @@ fn toasts(app: &mut ViewerApp, ui: &Ui) {
         .show(ui.ctx(), |ui| {
             for (index, toast) in app.toasts.iter().enumerate() {
                 Frame::new()
-                    .fill(theme::PANEL)
-                    .stroke(Stroke::new(1.0, theme::LINE))
+                    .fill(theme::panel())
+                    .stroke(Stroke::new(1.0, theme::line()))
                     .corner_radius(CornerRadius::same(theme::CONTROL_RADIUS))
-                    .shadow(theme::SHADOW)
+                    .shadow(theme::shadow())
                     .inner_margin(Margin::symmetric(12, 8))
                     .show(ui, |ui| {
                         ui.set_max_width(360.0);
                         ui.horizontal(|ui| {
                             let color = match toast.tone {
-                                Tone::Error => theme::ERROR,
-                                Tone::Warning => theme::WARNING,
+                                Tone::Error => theme::error(),
+                                Tone::Warning => theme::warning(),
                                 Tone::Accent => theme::ACCENT,
-                                Tone::Neutral => theme::INK_3,
+                                Tone::Neutral => theme::ink_3(),
                             };
                             let (dot, _) = ui.allocate_exact_size(Vec2::splat(8.0), Sense::hover());
                             ui.painter().circle_filled(dot.center(), 4.0, color);
                             ui.add(
                                 egui::Label::new(
-                                    egui::RichText::new(&toast.message).color(theme::INK),
+                                    egui::RichText::new(&toast.message).color(theme::ink()),
                                 )
                                 .wrap(),
                             );

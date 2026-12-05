@@ -1,4 +1,4 @@
-//! The settings window: the units and the DJI API key
+//! The settings window: the theme, the units and the DJI API key
 
 use egui::{CornerRadius, Frame, Margin, Stroke, Ui};
 
@@ -37,6 +37,7 @@ pub fn ui(
     settings: &mut Settings,
     key: &KeyState,
     units: &mut Units,
+    choice: &mut theme::Choice,
     busy: bool,
     ctx: &egui::Context,
 ) -> Option<Action> {
@@ -45,10 +46,10 @@ pub fn ui(
     }
     let mut action = None;
     let frame = Frame::new()
-        .fill(theme::PANEL)
-        .stroke(Stroke::new(1.0, theme::LINE))
+        .fill(theme::panel())
+        .stroke(Stroke::new(1.0, theme::line()))
         .corner_radius(CornerRadius::same(theme::PANEL_RADIUS))
-        .shadow(theme::SHADOW)
+        .shadow(theme::shadow())
         .inner_margin(Margin::same(20));
     let response = egui::Modal::new(egui::Id::unique("settings"))
         .frame(frame)
@@ -57,9 +58,20 @@ pub fn ui(
             ui.label(
                 egui::RichText::new("Settings")
                     .font(theme::semibold(16.0))
-                    .color(theme::INK),
+                    .color(theme::ink()),
             );
             ui.add_space(16.0);
+            widgets::section_label(ui, "Theme");
+            ui.add_space(6.0);
+            let labels = theme::Choice::ALL.map(theme::Choice::label);
+            let selected = theme::Choice::ALL
+                .iter()
+                .position(|c| c == choice)
+                .unwrap_or(0);
+            if let Some(index) = widgets::segmented(ui, &labels, selected) {
+                *choice = theme::Choice::ALL[index];
+            }
+            ui.add_space(20.0);
             widgets::section_label(ui, "Units");
             ui.add_space(6.0);
             let labels = Units::ALL.map(Units::label);
@@ -80,7 +92,7 @@ pub fn ui(
                      Their keys come from DJI, fetched with an API key that DJI gives for free: \
                      create an app of type Open API on DJI Developer, then copy its App Key.",
                 )
-                .color(theme::INK_2),
+                .color(theme::ink_2()),
             );
             ui.hyperlink_to(
                 egui::RichText::new("Open DJI Developer").color(theme::ACCENT),
@@ -126,7 +138,7 @@ pub fn ui(
                     "The key is personal: it stays on this device and goes to DJI only.",
                 )
                 .font(theme::body(12.0))
-                .color(theme::INK_3),
+                .color(theme::ink_3()),
             );
         });
     if response.should_close() {
@@ -141,10 +153,13 @@ pub fn ui(
 
 fn status(ui: &mut Ui, key: &KeyState) {
     let (text, color) = match key {
-        KeyState::Loading => ("Reading the key…".to_owned(), theme::INK_3),
-        KeyState::Missing => ("No key is set.".to_owned(), theme::INK_3),
-        KeyState::Set(stored) => (format!("A key is set, kept in {stored}."), theme::SUCCESS),
-        KeyState::Failed(error) => (format!("The key could not be read: {error}."), theme::ERROR),
+        KeyState::Loading => ("Reading the key…".to_owned(), theme::ink_3()),
+        KeyState::Missing => ("No key is set.".to_owned(), theme::ink_3()),
+        KeyState::Set(stored) => (format!("A key is set, kept in {stored}."), theme::success()),
+        KeyState::Failed(error) => (
+            format!("The key could not be read: {error}."),
+            theme::error(),
+        ),
     };
     ui.label(
         egui::RichText::new(text)
@@ -155,11 +170,11 @@ fn status(ui: &mut Ui, key: &KeyState) {
 
 fn notice(ui: &mut Ui, text: &str) {
     Frame::new()
-        .fill(theme::WARNING.gamma_multiply(0.12))
+        .fill(theme::warning().gamma_multiply(0.12))
         .corner_radius(CornerRadius::same(theme::CONTROL_RADIUS))
         .inner_margin(Margin::symmetric(10, 8))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.label(egui::RichText::new(text).color(theme::WARNING));
+            ui.label(egui::RichText::new(text).color(theme::warning()));
         });
 }

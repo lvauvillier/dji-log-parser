@@ -196,7 +196,7 @@ pub fn ui(
         .allow_boxed_zoom(false)
         .show_background(false)
         .show_crosshair(false)
-        .grid_color(theme::LINE)
+        .grid_color(theme::line())
         .grid_spacing(egui::Rangef::new(14.0, 120.0))
         .custom_x_axes(vec![axis(AxisHints::new_x())
             .formatter(move |mark, _| signed_clock(mark.value - start))
@@ -325,8 +325,8 @@ pub fn ui(
     let shapes: Vec<egui::Shape> = [
         pointer_x
             .filter(|_| !scrubbing)
-            .and_then(|x| line(x, Stroke::new(1.0, theme::INK_4))),
-        line(x_of(playhead), Stroke::new(width, theme::INK)),
+            .and_then(|x| line(x, Stroke::new(1.0, theme::ink_4()))),
+        line(x_of(playhead), Stroke::new(width, theme::ink())),
     ]
     .into_iter()
     .flatten()
@@ -404,7 +404,7 @@ fn values(
             ui.label(
                 egui::RichText::new(format!("at {}", signed_clock(t - start)))
                     .font(theme::mono(11.0))
-                    .color(theme::INK_4),
+                    .color(theme::ink_4()),
             );
         }
     });
@@ -440,7 +440,7 @@ fn state_tooltip(
         ui.label(
             egui::RichText::new(text)
                 .font(theme::mono(11.0))
-                .color(theme::INK),
+                .color(theme::ink()),
         );
     });
 }
@@ -458,7 +458,7 @@ fn signed_clock(seconds: f64) -> String {
 fn axis(hints: AxisHints<'_>) -> AxisHints<'_> {
     hints
         .tick_label_font(theme::mono(10.0))
-        .tick_label_color(theme::INK_3)
+        .tick_label_color(theme::ink_3())
 }
 
 /// How a channel is named next to another in a chart

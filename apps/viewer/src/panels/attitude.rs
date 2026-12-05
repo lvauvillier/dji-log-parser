@@ -82,7 +82,7 @@ fn drawing(ui: &mut Ui, attitude: Option<Attitude>, width: f32) {
             Align2::CENTER_CENTER,
             "No attitude in this log",
             theme::body(12.0),
-            theme::INK_3,
+            theme::ink_3(),
         );
         return;
     };
@@ -130,7 +130,7 @@ fn ring(painter: &Painter, view: &View, yaw: f64) {
     let circle: Vec<Pos2> = (0..=72)
         .map(|i| view.at(on_ring(f64::from(i) * 5.0, RING)))
         .collect();
-    painter.add(Shape::line(circle, Stroke::new(1.0, theme::LINE)));
+    painter.add(Shape::line(circle, Stroke::new(1.0, theme::line())));
     for tick in (0..360).step_by(30) {
         let bearing = f64::from(tick);
         let inner = if tick % 90 == 0 { 0.86 } else { 0.93 };
@@ -139,14 +139,14 @@ fn ring(painter: &Painter, view: &View, yaw: f64) {
                 view.at(on_ring(bearing, RING * inner)),
                 view.at(on_ring(bearing, RING)),
             ],
-            Stroke::new(1.0, theme::INK_4),
+            Stroke::new(1.0, theme::ink_4()),
         );
     }
     for (bearing, name) in [(0.0, "N"), (90.0, "E"), (180.0, "S"), (270.0, "W")] {
         let color = if name == "N" {
-            theme::INK
+            theme::ink()
         } else {
-            theme::INK_3
+            theme::ink_3()
         };
         painter.text(
             view.at(on_ring(bearing, RING * 1.14)),
@@ -162,7 +162,7 @@ fn ring(painter: &Painter, view: &View, yaw: f64) {
             view.at([0.0, RING * 0.8, GROUND]),
             view.at([0.0, RING * 1.02, GROUND]),
         ],
-        Stroke::new(2.0, theme::INK_2),
+        Stroke::new(2.0, theme::ink_2()),
     );
 }
 
@@ -174,7 +174,7 @@ fn aircraft(painter: &Painter, view: &View, attitude: &Attitude) {
 
     let mut propellers: Vec<(f32, Shape)> = Vec::new();
     for (index, [x, y]) in MOTORS.into_iter().enumerate() {
-        let color = if index < 2 { FRONT } else { theme::INK_2 };
+        let color = if index < 2 { FRONT } else { theme::ink_2() };
         let (motor, depth) = view.project(tilt.apply([x, y, 0.0]));
         painter.line_segment([center, motor], Stroke::new(2.5, color));
         let disc: Vec<Pos2> = (0..24)
@@ -208,8 +208,8 @@ fn aircraft(painter: &Painter, view: &View, attitude: &Attitude) {
         .collect();
     painter.add(Shape::convex_polygon(
         body,
-        theme::CONTROLS,
-        Stroke::new(1.5, theme::INK_2),
+        theme::controls(),
+        Stroke::new(1.5, theme::ink_2()),
     ));
 
     if let Some((pitch, heading)) = attitude.gimbal {
@@ -315,7 +315,7 @@ fn values(ui: &mut Ui, attitude: &Attitude, width: f32) {
     let fits = |row: &str| {
         let galley = ui
             .painter()
-            .layout_no_wrap(row.to_owned(), font.clone(), theme::INK_2);
+            .layout_no_wrap(row.to_owned(), font.clone(), theme::ink_2());
         galley.size().x <= width
     };
     let mut rows: Vec<String> = Vec::new();
@@ -333,7 +333,7 @@ fn values(ui: &mut Ui, attitude: &Attitude, width: f32) {
     for row in rows {
         let text = egui::RichText::new(row)
             .font(font.clone())
-            .color(theme::INK_2);
+            .color(theme::ink_2());
         ui.add(egui::Label::new(text).wrap_mode(egui::TextWrapMode::Extend));
     }
 }

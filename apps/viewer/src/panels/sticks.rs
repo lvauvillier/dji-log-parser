@@ -42,8 +42,8 @@ pub fn overlay(ui: &mut Ui, map: Rect, flight: &FlightLog, t: f64) {
     ui.scope_builder(UiBuilder::new().max_rect(rect), |ui| {
         // See-through, so that the map shows around the sticks
         Frame::new()
-            .fill(theme::PANEL.gamma_multiply(0.55))
-            .stroke(Stroke::new(1.0, theme::LINE))
+            .fill(theme::panel().gamma_multiply(0.55))
+            .stroke(Stroke::new(1.0, theme::line()))
             .corner_radius(CornerRadius::same(12))
             .inner_margin(Margin::same(MARGIN))
             .show(ui, |ui| {
@@ -64,14 +64,14 @@ fn stick(ui: &mut Ui, x: f32, y: f32, name: &str) {
     let painter = ui.painter();
     let center = rect.center();
     let radius = SIZE / 2.0;
-    let faint = Stroke::new(1.0, theme::LINE);
+    let faint = Stroke::new(1.0, theme::line());
 
     // The gate: a dark well with a soft edge
-    painter.circle(center, radius, Color32::from_black_alpha(110), faint);
+    painter.circle(center, radius, theme::sunken().gamma_multiply(0.45), faint);
     painter.circle_stroke(
         center,
         radius / 2.0,
-        Stroke::new(1.0, theme::LINE.gamma_multiply(0.6)),
+        Stroke::new(1.0, theme::line().gamma_multiply(0.6)),
     );
     let arm = radius - 6.0;
     painter.line_segment([center - vec2(arm, 0.0), center + vec2(arm, 0.0)], faint);
@@ -94,12 +94,12 @@ fn stick(ui: &mut Ui, x: f32, y: f32, name: &str) {
     painter.circle_filled(
         center,
         2.0,
-        if moved { theme::ACCENT } else { theme::INK_3 },
+        if moved { theme::ACCENT } else { theme::ink_3() },
     );
     painter.circle_filled(
         head + vec2(0.0, 1.0),
         HEAD + 1.5,
         Color32::from_black_alpha(140),
     );
-    painter.circle(head, HEAD, theme::INK, Stroke::new(1.5, theme::ACCENT));
+    painter.circle(head, HEAD, theme::ink(), Stroke::new(1.5, theme::ACCENT));
 }

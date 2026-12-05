@@ -19,3 +19,4 @@ All notable changes to the viewer are documented in this file. The viewer has it
 - Track: a dashed line in its colors across the gaps in the log, when the radio drops frames, and across frames without position: the aircraft went from one side to the other by a way the log does not tell
 - Flown part: the full track or only the part flown up to the playhead, growing while it plays
 - Sticks: the two sticks of the remote controller at the playhead over the bottom of the map, as in mode 2, shown or hidden and kept between launches
+- Theme: the system's, followed when it changes, light or dark, chosen in the settings and kept between launches; the map, the charts and the colors of the channels have their own light versions, and the track keeps a dark edge on satellite imagery

@@ -36,9 +36,9 @@ pub fn button(ui: &mut Ui, kind: Kind, icon: Option<Icon>, label: &str) -> Respo
         // Disabled, a button is drawn as a secondary one: egui already fades a disabled Ui, and
         // the dark label of a primary button would vanish on its faded fill
         let (fill, ink) = match (kind, enabled) {
-            (Kind::Primary, true) => (theme::INK, theme::CHROME),
-            (Kind::Primary | Kind::Secondary, _) => (theme::CONTROLS, theme::INK),
-            (Kind::Quiet, _) => (Color32::TRANSPARENT, theme::INK_2),
+            (Kind::Primary, true) => (theme::ink(), theme::chrome()),
+            (Kind::Primary | Kind::Secondary, _) => (theme::controls(), theme::ink()),
+            (Kind::Quiet, _) => (Color32::TRANSPARENT, theme::ink_2()),
         };
         let painter = ui.painter();
         let radius = CornerRadius::same(theme::CONTROL_RADIUS);
@@ -47,7 +47,7 @@ pub fn button(ui: &mut Ui, kind: Kind, icon: Option<Icon>, label: &str) -> Respo
             let wash = if kind == Kind::Primary {
                 Color32::from_black_alpha(30)
             } else {
-                theme::WASH_HOVER
+                theme::wash_hover()
             };
             painter.rect_filled(rect, radius, wash);
         }
@@ -100,7 +100,7 @@ fn icon_button_sized(ui: &mut Ui, icon: Icon, tooltip: &str, side: f32) -> Respo
         let painter = ui.painter();
         let radius = CornerRadius::same(theme::CONTROL_RADIUS);
         if response.hovered() || response.has_focus() {
-            painter.rect_filled(rect, radius, theme::WASH_HOVER);
+            painter.rect_filled(rect, radius, theme::wash_hover());
         }
         if response.has_focus() {
             painter.rect_stroke(
@@ -111,9 +111,9 @@ fn icon_button_sized(ui: &mut Ui, icon: Icon, tooltip: &str, side: f32) -> Respo
             );
         }
         let ink = if response.hovered() {
-            theme::INK
+            theme::ink()
         } else {
-            theme::INK_2
+            theme::ink_2()
         };
         let icon_rect = egui::Rect::from_center_size(rect.center(), Vec2::splat(theme::ICON_SIZE));
         icons::paint(painter, icon_rect, icon, faded(ink, enabled));
@@ -154,9 +154,9 @@ pub fn dropdown(ui: &mut Ui, id: &str, options: &[&str], selected: usize) -> Opt
         let painter = ui.painter();
         let radius = CornerRadius::same(theme::CONTROL_RADIUS);
         if open {
-            painter.rect_filled(rect, radius, theme::WASH_HOVER);
+            painter.rect_filled(rect, radius, theme::wash_hover());
         } else if response.hovered() || response.has_focus() {
-            painter.rect_filled(rect, radius, theme::WASH);
+            painter.rect_filled(rect, radius, theme::wash());
         }
         if response.has_focus() {
             painter.rect_stroke(
@@ -167,7 +167,7 @@ pub fn dropdown(ui: &mut Ui, id: &str, options: &[&str], selected: usize) -> Opt
             );
         }
         let lit = open || response.hovered();
-        let ink = faded(if lit { theme::INK } else { theme::INK_2 }, enabled);
+        let ink = faded(if lit { theme::ink() } else { theme::ink_2() }, enabled);
         let galley = layout(ui, current);
         let painter = ui.painter();
         painter.galley(
@@ -178,7 +178,7 @@ pub fn dropdown(ui: &mut Ui, id: &str, options: &[&str], selected: usize) -> Opt
         chevron(
             painter,
             egui::pos2(rect.right() - PAD - CHEVRON / 2.0, rect.center().y),
-            faded(if lit { theme::INK_2 } else { theme::INK_3 }, enabled),
+            faded(if lit { theme::ink_2() } else { theme::ink_3() }, enabled),
         );
     }
 
@@ -195,12 +195,12 @@ pub fn dropdown(ui: &mut Ui, id: &str, options: &[&str], selected: usize) -> Opt
         })
         .frame(
             egui::Frame::new()
-                .fill(theme::PANEL)
-                .stroke(Stroke::new(1.0, theme::LINE))
+                .fill(theme::panel())
+                .stroke(Stroke::new(1.0, theme::line()))
                 // The same margin as between the rows, and corners that follow theirs
                 .corner_radius(CornerRadius::same(theme::CONTROL_RADIUS + 3))
                 .inner_margin(egui::Margin::same(3))
-                .shadow(theme::SHADOW),
+                .shadow(theme::shadow()),
         )
         .show(|ui| {
             ui.spacing_mut().item_spacing = Vec2::new(0.0, 3.0);
@@ -215,20 +215,20 @@ pub fn dropdown(ui: &mut Ui, id: &str, options: &[&str], selected: usize) -> Opt
                 let painter = ui.painter();
                 let radius = CornerRadius::same(theme::CONTROL_RADIUS);
                 if response.hovered() {
-                    painter.rect_filled(row, radius, theme::WASH_HOVER);
+                    painter.rect_filled(row, radius, theme::wash_hover());
                 }
                 if is_selected {
                     // A check on the right marks the current choice
                     check(
                         painter,
                         egui::pos2(row.right() - PAD - CHECK / 2.0, row.center().y),
-                        theme::INK_2,
+                        theme::ink_2(),
                     );
                 }
                 let ink = if is_selected || response.hovered() {
-                    theme::INK
+                    theme::ink()
                 } else {
-                    theme::INK_2
+                    theme::ink_2()
                 };
                 let galley = layout(ui, label);
                 ui.painter().galley(
@@ -284,7 +284,7 @@ pub fn segmented(ui: &mut Ui, options: &[&str], selected: usize) -> Option<usize
     let height = theme::CONTROL_HEIGHT - 4.0;
     let (rect, _) = ui.allocate_exact_size(Vec2::new(widths.iter().sum(), height), Sense::hover());
     let radius = CornerRadius::same(theme::CONTROL_RADIUS);
-    ui.painter().rect_filled(rect, radius, theme::SUNKEN);
+    ui.painter().rect_filled(rect, radius, theme::sunken());
 
     let mut chosen = None;
     let mut x = rect.left();
@@ -299,14 +299,14 @@ pub fn segmented(ui: &mut Ui, options: &[&str], selected: usize) -> Option<usize
         });
         let painter = ui.painter();
         if is_selected {
-            painter.rect_filled(cell.shrink(2.0), radius, theme::CONTROLS);
+            painter.rect_filled(cell.shrink(2.0), radius, theme::controls());
         } else if response.hovered() {
-            painter.rect_filled(cell.shrink(2.0), radius, theme::WASH);
+            painter.rect_filled(cell.shrink(2.0), radius, theme::wash());
         }
         let ink = if is_selected {
-            theme::INK
+            theme::ink()
         } else {
-            theme::INK_3
+            theme::ink_3()
         };
         painter.galley(cell.center() - galley.size() / 2.0, galley, ink);
         if response.on_hover_cursor(CursorIcon::PointingHand).clicked() && !is_selected {
@@ -331,10 +331,10 @@ pub enum Tone {
 /// A small label in a pill
 pub fn badge(ui: &mut Ui, text: &str, tone: Tone) -> Response {
     let color = match tone {
-        Tone::Neutral => theme::INK_2,
+        Tone::Neutral => theme::ink_2(),
         Tone::Accent => theme::ACCENT,
-        Tone::Warning => theme::WARNING,
-        Tone::Error => theme::ERROR,
+        Tone::Warning => theme::warning(),
+        Tone::Error => theme::error(),
     };
     let galley = ui
         .painter()
@@ -350,11 +350,11 @@ pub fn badge(ui: &mut Ui, text: &str, tone: Tone) -> Response {
 
 /// A heading for a group of controls or values: mono, upper case, spaced letters
 pub fn section_label(ui: &mut Ui, text: &str) -> Response {
-    let job = caps(text, theme::mono(11.0), theme::INK_3);
+    let job = caps(text, theme::mono(11.0), theme::ink_3());
     let galley = ui.painter().layout_job(job);
     let (rect, response) = ui.allocate_exact_size(galley.size(), Sense::hover());
     response.widget_info(|| WidgetInfo::labeled(Role::Label, true, text));
-    ui.painter().galley(rect.min, galley, theme::INK_3);
+    ui.painter().galley(rect.min, galley, theme::ink_3());
     response
 }
 
@@ -412,19 +412,23 @@ pub fn text_readout(
             section_label(ui, label);
         });
         let mut job = LayoutJob::default();
-        job.append(text, 0.0, TextFormat::simple(theme::mono(20.0), theme::INK));
+        job.append(
+            text,
+            0.0,
+            TextFormat::simple(theme::mono(20.0), theme::ink()),
+        );
         if !unit.is_empty() {
             job.append(
                 unit,
                 4.0,
-                TextFormat::simple(theme::mono(12.0), theme::INK_3),
+                TextFormat::simple(theme::mono(12.0), theme::ink_3()),
             );
         }
         let galley = ui.painter().layout_job(job);
         let (rect, response) = ui.allocate_exact_size(galley.size(), Sense::hover());
         let spoken = format!("{label}: {text} {unit}");
         response.widget_info(|| WidgetInfo::labeled(Role::Label, true, &spoken));
-        ui.painter().galley(rect.min, galley, theme::INK);
+        ui.painter().galley(rect.min, galley, theme::ink());
     })
     .response
 }
@@ -435,20 +439,20 @@ pub fn placeholder(ui: &mut Ui, icon: Icon, title: &str, detail: &str) {
     let painter = ui.painter();
     let center = rect.center();
     let icon_rect = egui::Rect::from_center_size(center - Vec2::new(0.0, 28.0), Vec2::splat(28.0));
-    icons::paint(painter, icon_rect, icon, theme::INK_4);
+    icons::paint(painter, icon_rect, icon, theme::ink_4());
     painter.text(
         center + Vec2::new(0.0, 2.0),
         Align2::CENTER_CENTER,
         title,
         theme::body(14.0),
-        theme::INK_2,
+        theme::ink_2(),
     );
     painter.text(
         center + Vec2::new(0.0, 22.0),
         Align2::CENTER_CENTER,
         detail,
         theme::body(12.0),
-        theme::INK_3,
+        theme::ink_3(),
     );
     ui.allocate_rect(rect, Sense::hover());
 }
