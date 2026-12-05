@@ -30,8 +30,14 @@ const SPEEDS: [(f64, &str); 6] = [
 
 pub fn ui(app: &mut ViewerApp, ui: &mut Ui) {
     let chrome = Frame::new().fill(theme::chrome());
+    // No margin below: the open layout's tab reaches down to the content's frame
     egui::Panel::top("top_bar")
-        .frame(chrome.inner_margin(Margin::symmetric(theme::PANEL_GAP, 6)))
+        .frame(chrome.inner_margin(Margin {
+            left: theme::PANEL_GAP,
+            right: theme::PANEL_GAP,
+            top: 6,
+            bottom: 0,
+        }))
         .show_separator_line(false)
         .show(ui, |ui| top_bar(app, ui));
     egui::Panel::bottom("timeline")
@@ -55,6 +61,10 @@ pub fn ui(app: &mut ViewerApp, ui: &mut Ui) {
                     }
                 });
         });
+    // Drawn after the frame: the open layout's tab joined to it
+    if let Some(tab) = app.layout_tab {
+        crate::layouts::join_to_frame(ui, tab, &app.panel_tabs);
+    }
     let busy = app.is_busy();
     if let Some(action) = crate::settings::ui(
         &mut app.settings,
@@ -72,6 +82,7 @@ pub fn ui(app: &mut ViewerApp, ui: &mut Ui) {
 
 /// The panels of the open layout, or the catalog when it has none
 fn layout(app: &mut ViewerApp, ui: &mut Ui) {
+    app.panel_tabs.clear();
     let others = app.layouts.others();
     let layout = app.layouts.active_mut();
     // The group shown alone was closed or moved: everything shows again
@@ -102,12 +113,15 @@ fn layout(app: &mut ViewerApp, ui: &mut Ui) {
         others,
         edits: &mut edits,
         maximized,
+        open_tabs: Vec::new(),
     };
     let area = ui.max_rect();
     tree.ui(&mut behavior, ui);
+    let open_tabs = std::mem::take(&mut behavior.open_tabs);
     // The frame's edge is around its line (1 point): the tiles touch it, with no margin
     round_corners(ui, area.expand(1.0));
     app.charts.end_frame(ui.ctx());
+    app.panel_tabs = open_tabs;
     for edit in edits {
         match edit {
             Edit::Add { to, pane } => {
@@ -181,38 +195,47 @@ fn round_corners(ui: &Ui, frame: Rect) {
 }
 
 fn top_bar(app: &mut ViewerApp, ui: &mut Ui) {
+    let flight = app.session.flight().cloned();
+    app.layout_tab = None;
     ui.horizontal(|ui| {
-        ui.set_height(theme::CONTROL_HEIGHT);
+        ui.set_height(crate::layouts::TAB_HEIGHT);
         if widgets::icon_button(ui, Icon::Open, "Open a flight log (⌘O)").clicked() {
             app.pick();
         }
-        if let Some(flight) = app.session.flight() {
-            ui.add_space(4.0);
-            ui.label(
-                egui::RichText::new(title(flight))
-                    .font(theme::semibold(14.0))
-                    .color(theme::ink()),
-            );
-            if let Some(start) = flight.summary.start {
-                ui.label(
-                    egui::RichText::new(start.format("%Y-%m-%d %H:%M UTC").to_string())
-                        .color(theme::ink_3()),
-                );
-            }
-            if flight.summary.warnings > 0 {
-                let text = format!("{} warnings", flight.summary.warnings);
-                widgets::badge(ui, &text, Tone::Warning);
-            }
-            ui.add_space(12.0);
-            if let Some(removed) = crate::layouts::bar(ui, &mut app.layouts) {
+        // The layouts: the main navigation, first
+        if flight.is_some() {
+            ui.add_space(8.0);
+            let bar = crate::layouts::bar(ui, &mut app.layouts);
+            app.layout_tab = bar.open;
+            if let Some(removed) = bar.removed {
                 app.removed(removed);
             }
         }
+        // What the content is about, on the right
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             if widgets::icon_button(ui, Icon::Settings, "Settings").clicked() {
                 app.open_settings();
             }
+            if let Some(flight) = &flight {
+                ui.add_space(8.0);
+                if flight.summary.warnings > 0 {
+                    let text = format!("{} warnings", flight.summary.warnings);
+                    widgets::badge(ui, &text, Tone::Warning);
+                }
+                if let Some(start) = flight.summary.start {
+                    ui.label(
+                        egui::RichText::new(start.format("%Y-%m-%d %H:%M UTC").to_string())
+                            .color(theme::ink_3()),
+                    );
+                }
+                ui.label(
+                    egui::RichText::new(title(flight))
+                        .font(theme::semibold(14.0))
+                        .color(theme::ink()),
+                );
+            }
             if let Some(activity) = &app.activity {
+                ui.add_space(8.0);
                 // A throttled indicator: egui's spinner would repaint every frame
                 let time = ui.input(|i| i.time);
                 let dots = ".".repeat((time * 3.0) as usize % 3 + 1);

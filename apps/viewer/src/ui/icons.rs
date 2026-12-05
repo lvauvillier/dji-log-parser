@@ -17,6 +17,8 @@ pub enum Icon {
     Warning,
     /// A plus, to add
     Add,
+    /// A frame split in panels, for a layout of the user's own
+    Layout,
     /// Arrows out to the corners, to show alone
     Maximize,
     /// Arrows in from the corners, to show among the others again
@@ -130,6 +132,11 @@ pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
         Icon::Add => vec![
             line(&[(12.0, 5.0), (12.0, 19.0)]),
             line(&[(5.0, 12.0), (19.0, 12.0)]),
+        ],
+        Icon::Layout => vec![
+            closed(&[(3.5, 4.5), (20.5, 4.5), (20.5, 19.5), (3.5, 19.5)]),
+            line(&[(10.5, 4.5), (10.5, 19.5)]),
+            line(&[(10.5, 12.0), (20.5, 12.0)]),
         ],
         Icon::Maximize => vec![
             line(&[(14.0, 10.0), (20.0, 4.0)]),

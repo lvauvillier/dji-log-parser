@@ -60,6 +60,10 @@ const LAYOUTS_KEY: &str = "layouts";
 pub struct ViewerApp {
     pub session: Session,
     pub layouts: Layouts,
+    /// The open layout's tab, and the panels' open tabs, drawn this frame: joined once the
+    /// frame is drawn
+    pub layout_tab: Option<egui::Rect>,
+    pub panel_tabs: Vec<egui::Rect>,
     pub map: MapView,
     pub charts: ChartsView,
     pub toasts: Vec<Toast>,
@@ -103,6 +107,8 @@ impl ViewerApp {
                 .and_then(|storage| eframe::get_value::<Layouts>(storage, LAYOUTS_KEY))
                 .map(Layouts::loaded)
                 .unwrap_or_default(),
+            layout_tab: None,
+            panel_tabs: Vec::new(),
             map: {
                 let mut map = MapView::new(&cc.egui_ctx);
                 if let Some(basemap) = cc

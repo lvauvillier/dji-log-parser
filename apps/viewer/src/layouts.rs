@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::panels::{self, Pane, Template};
 use crate::theme;
-use crate::ui::icons::Icon;
+use crate::ui::icons::{self, Icon};
 use crate::ui::widgets;
 
 /// The version of what is saved: another one starts again from the default layouts
@@ -236,15 +236,31 @@ enum Action {
     Add(Option<Template>),
 }
 
-/// The height of a tab
-const TAB_HEIGHT: f32 = theme::CONTROL_HEIGHT - 4.0;
-/// Padding on each side of a tab's name
-const TAB_PAD: f32 = 10.0;
+/// The height of a tab: the top bar's row, down to the content's frame
+pub const TAB_HEIGHT: f32 = 34.0;
+/// Room on each side of a tab's icon and name
+const TAB_PAD: f32 = 14.0;
+/// The icon of a tab, and the space after it
+const TAB_ICON: f32 = 14.0;
+const TAB_ICON_GAP: f32 = 7.0;
+/// The radius of a tab's top corners
+const TAB_RADIUS: u8 = 7;
 
-/// The tabs of the layouts and the `+` that adds one. Returns a layout the user removed.
-pub fn bar(ui: &mut Ui, layouts: &mut Layouts) -> Option<Removed> {
+/// What the bar gives back once drawn
+#[derive(Default)]
+pub struct Bar {
+    /// A layout the user removed, to undo
+    pub removed: Option<Removed>,
+    /// The open tab, to join to the frame once it is drawn (`join_to_frame`)
+    pub open: Option<Rect>,
+}
+
+/// The tabs of the layouts, attached to the content's frame like the tabs of a folder, and the
+/// `+` that adds one
+pub fn bar(ui: &mut Ui, layouts: &mut Layouts) -> Bar {
     let mut action = None;
-    let font = theme::medium(13.0);
+    let mut bar = Bar::default();
+    let font = theme::medium(14.0);
     let galleys: Vec<_> = layouts
         .tabs
         .iter()
@@ -257,27 +273,25 @@ pub fn bar(ui: &mut Ui, layouts: &mut Layouts) -> Option<Removed> {
         .iter()
         .enumerate()
         .map(|(index, galley)| {
-            let width = galley.size().x + 2.0 * TAB_PAD;
+            let width = 2.0 * TAB_PAD + TAB_ICON + TAB_ICON_GAP + galley.size().x;
             match &layouts.renaming {
-                Some((renaming, _)) if *renaming == index => width.max(120.0),
+                Some((renaming, _)) if *renaming == index => width.max(160.0),
                 _ => width,
             }
         })
         .collect();
-    let track_width = widths.iter().sum::<f32>() + 4.0;
-    let (track, _) =
-        ui.allocate_exact_size(Vec2::new(track_width, TAB_HEIGHT + 4.0), Sense::hover());
-    let radius = CornerRadius::same(theme::CONTROL_RADIUS);
-    ui.painter().rect_filled(track, radius, theme::sunken());
+    const GAP: f32 = 2.0;
+    let total = widths.iter().sum::<f32>() + GAP * widths.len().saturating_sub(1) as f32;
+    let (row, _) = ui.allocate_exact_size(Vec2::new(total, TAB_HEIGHT), Sense::hover());
 
     let mut cells = Vec::with_capacity(widths.len());
-    let mut x = track.left() + 2.0;
+    let mut x = row.left();
     for width in &widths {
         cells.push(Rect::from_min_size(
-            egui::pos2(x, track.top() + 2.0),
+            egui::pos2(x, row.top()),
             Vec2::new(*width, TAB_HEIGHT),
         ));
-        x += width;
+        x += width + GAP;
     }
 
     let mut dragged = None;
@@ -285,16 +299,69 @@ pub fn bar(ui: &mut Ui, layouts: &mut Layouts) -> Option<Removed> {
     for (index, (galley, cell)) in galleys.into_iter().zip(cells.iter().copied()).enumerate() {
         let layout = &layouts.tabs[index];
         let is_active = index == layouts.active;
-        if let Some((renaming, name)) = &mut layouts.renaming {
-            if *renaming == index {
-                ui.painter().rect_filled(cell.shrink(1.0), radius, theme::controls());
-                // In a child that leaves the bar's cursor alone: the tabs after it and the add
-                // button keep their places
-                // One row of text, centered in the tab as its name
-                let row = ui.fonts_mut(|fonts| fonts.row_height(&font));
-                let field = Rect::from_center_size(
-                    cell.center(),
-                    Vec2::new(cell.width() - 2.0 * (TAB_PAD - 4.0), row),
+        let icon = layout.template.map_or(Icon::Layout, Template::icon);
+        let renaming = matches!(&layouts.renaming, Some((i, _)) if *i == index);
+        let response = if renaming {
+            None
+        } else {
+            let response = ui.interact(
+                cell,
+                ui.scope_id().with(("layout", layout.id)),
+                Sense::click_and_drag(),
+            );
+            response.widget_info(|| {
+                egui::WidgetInfo::selected(egui::Role::Tab, true, is_active, &layout.name)
+            });
+            Some(response)
+        };
+        let hovered = response
+            .as_ref()
+            .is_some_and(|r| r.hovered() || r.dragged());
+        if is_active {
+            paint_attached(ui, cell);
+            bar.open = Some(cell);
+        } else if hovered {
+            // The shape of the open tab, washed and without its line: where a click would open
+            ui.painter().rect_filled(cell, top_corners(), theme::wash());
+        }
+        let ink = if is_active {
+            theme::ink()
+        } else if hovered {
+            theme::ink_2()
+        } else {
+            theme::ink_3()
+        };
+        // The icon and the name, centered in the tab
+        let content = TAB_ICON + TAB_ICON_GAP + galley.size().x;
+        let left = if renaming {
+            cell.left() + TAB_PAD
+        } else {
+            cell.center().x - content / 2.0
+        };
+        icons::paint(
+            ui.painter(),
+            Rect::from_center_size(
+                egui::pos2(left + TAB_ICON / 2.0, cell.center().y),
+                Vec2::splat(TAB_ICON),
+            ),
+            icon,
+            if is_active { theme::ink_2() } else { ink },
+        );
+        let text_left = left + TAB_ICON + TAB_ICON_GAP;
+
+        if renaming {
+            if let Some((_, name)) = &mut layouts.renaming {
+                // One row of text where the name is, in a child that leaves the bar's cursor
+                // alone: the tabs after it and the add button keep their places
+                let height = ui.fonts_mut(|fonts| fonts.row_height(&font));
+                let field = Rect::from_min_max(
+                    egui::pos2(text_left - 4.0, cell.center().y - height / 2.0),
+                    egui::pos2(cell.right() - TAB_PAD + 4.0, cell.center().y + height / 2.0),
+                );
+                ui.painter().rect_filled(
+                    field.expand2(Vec2::new(0.0, 4.0)),
+                    CornerRadius::same(theme::CONTROL_RADIUS),
+                    theme::controls(),
                 );
                 let mut child = ui.new_child(egui::UiBuilder::new().max_rect(field));
                 let edit = child.add(
@@ -316,31 +383,17 @@ pub fn bar(ui: &mut Ui, layouts: &mut Layouts) -> Option<Removed> {
                     }
                     layouts.renaming = None;
                 }
-                continue;
             }
+            continue;
         }
-        let response = ui.interact(
-            cell,
-            ui.scope_id().with(("layout", layout.id)),
-            Sense::click_and_drag(),
+        ui.painter().galley(
+            egui::pos2(text_left, cell.center().y - galley.size().y / 2.0),
+            galley,
+            ink,
         );
-        response.widget_info(|| {
-            egui::WidgetInfo::selected(egui::Role::Tab, true, is_active, &layout.name)
-        });
-        let painter = ui.painter();
-        if is_active {
-            painter.rect_filled(cell.shrink(1.0), radius, theme::controls());
-        } else if response.hovered() || response.dragged() {
-            painter.rect_filled(cell.shrink(1.0), radius, theme::wash());
-        }
-        let ink = if is_active {
-            theme::ink()
-        } else if response.hovered() {
-            theme::ink_2()
-        } else {
-            theme::ink_3()
+        let Some(response) = response else {
+            continue;
         };
-        painter.galley(cell.center() - galley.size() / 2.0, galley, ink);
 
         if response.double_clicked() {
             action = Some(Action::Rename(index));
@@ -390,20 +443,20 @@ pub fn bar(ui: &mut Ui, layouts: &mut Layouts) -> Option<Removed> {
         if let Some(to) = drop_index(ui, &cells, from) {
             if to != from {
                 let x = if to > from {
-                    cells[to].right()
+                    cells[to].right() + GAP / 2.0
                 } else {
-                    cells[to].left()
+                    cells[to].left() - GAP / 2.0
                 };
                 ui.painter().vline(
                     x,
-                    track.y_range().shrink(3.0),
+                    row.y_range().shrink(6.0),
                     Stroke::new(2.0, theme::ACCENT),
                 );
             }
         }
     }
 
-    ui.add_space(2.0);
+    ui.add_space(4.0);
     let add = widgets::compact_icon_button(ui, Icon::Add, "Add a layout (⌘T)");
     egui::Popup::menu(&add)
         .gap(2.0)
@@ -414,7 +467,7 @@ pub fn bar(ui: &mut Ui, layouts: &mut Layouts) -> Option<Removed> {
             ui.spacing_mut().item_spacing = Vec2::new(0.0, 2.0);
             if widgets::menu_row(
                 ui,
-                Some(Icon::Add),
+                Some(Icon::Layout),
                 "Empty layout",
                 Some("Add the panels yourself"),
                 false,
@@ -443,18 +496,69 @@ pub fn bar(ui: &mut Ui, layouts: &mut Layouts) -> Option<Removed> {
             }
         });
 
-    match action? {
-        Action::Open(index) => layouts.open(index),
-        Action::Rename(index) => {
+    match action {
+        Some(Action::Open(index)) => layouts.open(index),
+        Some(Action::Rename(index)) => {
             layouts.renaming = Some((index, layouts.tabs[index].name.clone()));
         }
-        Action::Duplicate(index) => layouts.duplicate(index),
-        Action::Reset(index) => layouts.reset(index),
-        Action::Remove(index) => return layouts.remove(index),
-        Action::Reorder(from, to) => layouts.reorder(from, to),
-        Action::Add(template) => layouts.add(template),
+        Some(Action::Duplicate(index)) => layouts.duplicate(index),
+        Some(Action::Reset(index)) => layouts.reset(index),
+        Some(Action::Remove(index)) => bar.removed = layouts.remove(index),
+        Some(Action::Reorder(from, to)) => layouts.reorder(from, to),
+        Some(Action::Add(template)) => layouts.add(template),
+        None => {}
     }
-    None
+    bar
+}
+
+/// The open tab: the color of the panels' tab bar, a line on three sides and round top corners. Its bottom is
+/// the frame's top edge (`join_to_frame`).
+fn paint_attached(ui: &Ui, cell: Rect) {
+    let radius = top_corners();
+    // One shape for the fill and the line, so that their edges are smoothed together at the
+    // corners; taller, and cut at the bottom: no line along the bottom edge
+    let clip = Rect::from_min_max(cell.min - Vec2::splat(1.0), cell.max + Vec2::new(1.0, 0.0));
+    ui.painter().with_clip_rect(clip).rect(
+        cell.with_max_y(cell.bottom() + 4.0),
+        radius,
+        crate::panels::bar_color(),
+        Stroke::new(1.0, theme::line()),
+        egui::StrokeKind::Inside,
+    );
+}
+
+/// Joins the open tab to the frame: the frame's top line under it is covered, except above the
+/// open tabs of the panels right below, which it would merge with
+pub fn join_to_frame(ui: &Ui, tab: Rect, panel_tabs: &[Rect]) {
+    let line = tab.bottom()..=tab.bottom() + 1.0;
+    let under = Rect::from_x_y_ranges(tab.left() + 1.0..=tab.right() - 1.0, line.clone());
+    let painter = ui.painter();
+    painter.rect_filled(under, 0.0, crate::panels::bar_color());
+    for panel_tab in panel_tabs {
+        // At the top of the tiles only
+        if panel_tab.top() > tab.bottom() + 2.0 {
+            continue;
+        }
+        let left = panel_tab.left().max(under.left());
+        let right = panel_tab.right().min(under.right());
+        if left < right {
+            painter.rect_filled(
+                Rect::from_x_y_ranges(left..=right, line.clone()),
+                0.0,
+                theme::line(),
+            );
+        }
+    }
+}
+
+/// The corners of a tab: round at the top, square where it stands on the frame
+fn top_corners() -> CornerRadius {
+    CornerRadius {
+        nw: TAB_RADIUS,
+        ne: TAB_RADIUS,
+        sw: 0,
+        se: 0,
+    }
 }
 
 /// The index a tab dragged from `from` would take, from the pointer

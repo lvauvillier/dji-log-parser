@@ -262,6 +262,12 @@ pub fn show_pane(tree: &mut egui_tiles::Tree<Pane>, pane: Pane) {
     tree.make_active(|_, tile| matches!(tile, egui_tiles::Tile::Pane(p) if *p == pane));
 }
 
+/// The color of the panels' tab bar, lighter than a wash: the open tab, of the content's color,
+/// stands out just enough. The open layout tab has it too, to flow into the bar
+pub fn bar_color() -> egui::Color32 {
+    theme::over(theme::wash().gamma_multiply(0.6), theme::bg())
+}
+
 /// A button of a tab bar: an icon with a rounded wash on hover, or while its menu is `open`
 fn bar_button(ui: &mut Ui, icon: Icon, tooltip: &str, open: bool) -> egui::Response {
     let (rect, response) = ui.allocate_exact_size(
@@ -353,6 +359,8 @@ pub struct Panels<'a> {
     pub edits: &'a mut Vec<Edit>,
     /// The group of tabs shown alone, over the whole layout
     pub maximized: Option<TileId>,
+    /// The open tabs drawn this frame, where the layout's tab must not merge with them
+    pub open_tabs: Vec<egui::Rect>,
 }
 
 /// The height of the tab bars of the panels
@@ -462,6 +470,7 @@ impl Behavior<Pane> for Panels<'_> {
             // The lines are translucent: none is drawn over another. A tab draws the line on
             // its right only, the one on its left is the previous tab's.
             if state.active {
+                self.open_tabs.push(rect);
                 // Cut out of the strip: the color of the content, over the line below
                 painter.rect_filled(rect, 0.0, theme::bg());
                 painter.vline(rect.right() - 0.5, rect.y_range(), line);
@@ -636,8 +645,7 @@ impl Behavior<Pane> for Panels<'_> {
     }
 
     fn tab_bar_color(&self, _visuals: &egui::Visuals) -> egui::Color32 {
-        // Lighter than a wash: the open tab, of the content's color, stands out just enough
-        theme::over(theme::wash().gamma_multiply(0.6), theme::bg())
+        bar_color()
     }
 
     fn resize_stroke(&self, ui: &Ui, resize_id: egui::Id, state: egui::HighlightState) -> Stroke {
