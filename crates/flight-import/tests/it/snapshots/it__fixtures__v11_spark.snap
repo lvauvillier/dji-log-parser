@@ -98,14 +98,13 @@ expression: digest(& import(stringify! (v11_spark)))
     ],
     "FlightMode": [
       "Atti (Attitude)",
-      "EngineStart (Other)",
-      "AssistedTakeoff (Takeoff)",
-      "GPSAtti (Positioning)",
-      "GPSSport (Positioning)",
-      "ConfirmLanding (Landing)"
+      "Takeoff (Takeoff)",
+      "P-GPS (Positioning)",
+      "Sport (Sport)",
+      "Landing (Landing)"
     ],
     "GimbalMode": [
-      "YawFollow (Other)",
+      "Follow (Other)",
       "FPV (Other)"
     ],
     "GoHomeStatus": [
@@ -116,8 +115,8 @@ expression: digest(& import(stringify! (v11_spark)))
       "Off (Off)"
     ],
     "OnGround": [
-      "On (On)",
-      "Off (Off)"
+      "On ground (On)",
+      "In air (Off)"
     ]
   },
   "summary": {

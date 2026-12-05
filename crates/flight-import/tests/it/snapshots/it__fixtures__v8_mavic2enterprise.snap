@@ -91,23 +91,22 @@ expression: digest(& import(stringify! (v8_mavic2enterprise)))
       "On (On)"
     ],
     "FlightMode": [
-      "EngineStart (Other)",
-      "AssistedTakeoff (Takeoff)",
-      "GPSAtti (Positioning)"
+      "Takeoff (Takeoff)",
+      "P-GPS (Positioning)"
     ],
     "GimbalMode": [
       "Unknown (Other)",
-      "YawFollow (Other)"
+      "Follow (Other)"
     ],
     "GoHomeStatus": [
-      "Unknown(7) (On)"
+      "Unknown (7) (Other)"
     ],
     "MotorsOn": [
       "On (On)",
       "Off (Off)"
     ],
     "OnGround": [
-      "On (On)"
+      "On ground (On)"
     ]
   },
   "summary": {

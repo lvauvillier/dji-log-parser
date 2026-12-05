@@ -104,30 +104,29 @@ expression: digest(& import(stringify! (v8_mavicpro_2017)))
       "On (On)"
     ],
     "FlightMode": [
-      "EngineStart (Other)",
-      "AutoTakeoff (Takeoff)",
-      "GPSAtti (Positioning)",
+      "Takeoff (Takeoff)",
+      "P-GPS (Positioning)",
       "Joystick (Positioning)",
       "TapFly (Intelligent)",
-      "GoHome (ReturnHome)",
-      "AutoLanding (Landing)"
+      "Go home (ReturnHome)",
+      "Landing (Landing)"
     ],
     "GimbalMode": [
-      "YawFollow (Other)",
+      "Follow (Other)",
       "Free (Other)"
     ],
     "GoHomeStatus": [
       "Standby (Off)",
-      "Align (On)",
+      "Aligning (On)",
       "Ascending (On)",
-      "Cruise (On)"
+      "Cruising (On)"
     ],
     "MotorsOn": [
       "On (On)"
     ],
     "OnGround": [
-      "On (On)",
-      "Off (Off)"
+      "On ground (On)",
+      "In air (Off)"
     ]
   },
   "summary": {

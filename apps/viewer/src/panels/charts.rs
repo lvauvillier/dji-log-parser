@@ -6,12 +6,13 @@
 use std::sync::Arc;
 
 use egui::{Id, Stroke, Ui};
-use egui_plot::{AxisHints, Line, Plot, PlotPoints, Points};
+use egui_plot::{AxisHints, GridMark, Line, Plot, PlotPoints, Points};
 use flight_commands::{Call, Session};
 use flight_model::{BatteryChannel, BatteryId, Channel, FlightLog};
 use serde_json::json;
 
 use super::pyramid::Pyramid;
+use super::states::{self, Lane};
 use crate::shell::clock;
 use crate::theme;
 use crate::ui::icons::Icon;
@@ -31,6 +32,8 @@ pub enum Chart {
     Speed,
     Battery,
     DistanceToHome,
+    /// The states as lanes, on the same time axis
+    States,
 }
 
 impl Chart {
@@ -47,6 +50,7 @@ impl Chart {
             Chart::Speed => "Speed",
             Chart::Battery => "Battery",
             Chart::DistanceToHome => "Distance to home",
+            Chart::States => "States",
         }
     }
 
@@ -60,6 +64,7 @@ impl Chart {
                 BatteryChannel::ChargeLevel,
             )],
             Chart::DistanceToHome => &[Channel::DistanceToHome],
+            Chart::States => &[],
         }
     }
 
@@ -67,7 +72,7 @@ impl Chart {
     fn precision(self) -> usize {
         match self {
             Chart::Height | Chart::Speed => 1,
-            Chart::Battery | Chart::DistanceToHome => 0,
+            Chart::Battery | Chart::DistanceToHome | Chart::States => 0,
         }
     }
 }
@@ -78,6 +83,8 @@ pub struct ChartsView {
     flight: Option<Arc<FlightLog>>,
     /// The levels of each drawn channel
     pyramids: Vec<(Channel, Pyramid)>,
+    /// The lanes of the states
+    lanes: Vec<Lane>,
     /// The time under the pointer, on any chart, last frame: every chart shows its values there
     hover: Option<f64>,
     /// The pointer was close enough to the playhead to grab it, last frame
@@ -110,6 +117,7 @@ impl ChartsView {
                 Some((channel, Pyramid::new(&flight.timeline, series)))
             })
             .collect();
+        self.lanes = states::lanes(flight);
         self.flight = Some(flight.clone());
     }
 
@@ -139,7 +147,11 @@ pub fn ui(
         return;
     };
     view.prepare(flight);
-    if !chart.channels().iter().any(|&c| view.pyramid(c).is_some()) {
+    let has_data = match chart {
+        Chart::States => !view.lanes.is_empty(),
+        _ => chart.channels().iter().any(|&c| view.pyramid(c).is_some()),
+    };
+    if !has_data {
         let detail = format!("This log has no {}", chart.title().to_lowercase());
         widgets::placeholder(ui, Icon::Chart, chart.title(), &detail);
         return;
@@ -158,14 +170,15 @@ pub fn ui(
     let lines = ui.painter().add(egui::Shape::Noop);
 
     ui.spacing_mut().item_spacing.y = 0.0;
-    values(ui, chart, flight, hover.unwrap_or(playhead), hover, start);
+    if chart != Chart::States {
+        values(ui, chart, flight, hover.unwrap_or(playhead), hover, start);
+    }
     // One group per flight, so that a new flight starts unzoomed
     let group = Id::unique(("charts", Arc::as_ptr(flight)));
     let plot = Plot::new(("chart", chart, Arc::as_ptr(flight)))
         .height(ui.available_height())
         .link_axis(group, [true, false])
         .default_x_bounds(start, end)
-        .auto_bounds([false, true])
         .allow_zoom([true, false])
         .allow_scroll([true, false])
         // Grabbing the playhead drags it rather than the time
@@ -179,10 +192,35 @@ pub fn ui(
             .formatter(move |mark, _| signed_clock(mark.value - start))
             // Closer than the default, for charts side by side
             .label_spacing(egui::Rangef::new(40.0, 56.0))])
-        .custom_y_axes(vec![axis(AxisHints::new_y())
-            .label_spacing(egui::Rangef::new(14.0, 20.0))
-            .min_thickness(36.0)])
         .label_formatter(|_| None);
+    let plot = if chart == Chart::States {
+        // One lane per unit of the y axis, the first at the top, named on the axis
+        let count = view.lanes.len();
+        let names: Vec<&'static str> = view.lanes.iter().map(|lane| lane.name).collect();
+        plot.default_y_bounds(0.0, count as f64)
+            .show_grid([false, false])
+            .y_grid_spacer(move |_| {
+                (0..count)
+                    .map(|i| GridMark {
+                        value: states::lane_center(i, count),
+                        step_size: 1.0,
+                    })
+                    .collect()
+            })
+            .custom_y_axes(vec![axis(AxisHints::new_y())
+                .formatter(move |mark, _| {
+                    states::lane_at(mark.value, count)
+                        .and_then(|i| names.get(i))
+                        .map_or_else(String::new, |name| (*name).to_owned())
+                })
+                .label_spacing(egui::Rangef::new(8.0, 10.0))
+                .min_thickness(110.0)])
+    } else {
+        plot.auto_bounds([false, true])
+            .custom_y_axes(vec![axis(AxisHints::new_y())
+                .label_spacing(egui::Rangef::new(14.0, 20.0))
+                .min_thickness(36.0)])
+    };
     let response = plot.show(ui, |plot_ui| {
         let bounds = plot_ui.plot_bounds();
         let (from, to) = (bounds.min()[0], bounds.max()[0]);
@@ -278,6 +316,23 @@ pub fn ui(
     .into_iter()
     .flatten()
     .collect();
+    // The spans of the states go under the lines, their names over them
+    let shapes = if chart == Chart::States {
+        let mut all = states::fills(&view.lanes, &transform);
+        all.extend(shapes);
+        states::labels(&ui.painter().with_clip_rect(frame), &view.lanes, &transform);
+        state_tooltip(
+            &view.lanes,
+            &response.response,
+            pointer,
+            &t_of,
+            &transform,
+            start,
+        );
+        all
+    } else {
+        shapes
+    };
     ui.painter().set(lines, egui::Shape::Vec(shapes));
 
     if let Some(t) = seek {
@@ -327,6 +382,39 @@ fn values(ui: &mut Ui, chart: Chart, flight: &FlightLog, t: f64, hover: Option<f
         }
     });
     ui.spacing_mut().interact_size.y = previous;
+}
+
+/// The value under the pointer, with its times, on the lanes of the states
+fn state_tooltip(
+    lanes: &[Lane],
+    response: &egui::Response,
+    pointer: Option<egui::Pos2>,
+    t_of: &dyn Fn(f32) -> f64,
+    transform: &egui_plot::PlotTransform,
+    start: f64,
+) {
+    let Some(p) = pointer.filter(|p| transform.frame().contains(*p)) else {
+        return;
+    };
+    let y = transform.value_from_position(p).y;
+    let Some(span) =
+        states::lane_at(y, lanes.len()).and_then(|i| states::span_at(&lanes[i], t_of(p.x)))
+    else {
+        return;
+    };
+    let text = format!(
+        "{}  {} – {}",
+        span.label,
+        signed_clock(span.from - start),
+        signed_clock(span.to - start)
+    );
+    response.clone().on_hover_ui_at_pointer(|ui| {
+        ui.label(
+            egui::RichText::new(text)
+                .font(theme::mono(11.0))
+                .color(theme::INK),
+        );
+    });
 }
 
 /// A time from the start of the log, negative before it

@@ -13,6 +13,7 @@ pub mod charts;
 mod events;
 pub mod map;
 mod pyramid;
+mod states;
 mod telemetry;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -36,6 +37,7 @@ impl Pane {
     fn icon(self) -> Icon {
         match self {
             Pane::Map => Icon::Map,
+            Pane::Chart(charts::Chart::States) => Icon::Lanes,
             Pane::Chart(_) => Icon::Chart,
             Pane::Telemetry => Icon::Gauge,
             Pane::Events => Icon::List,
@@ -43,8 +45,8 @@ impl Pane {
     }
 }
 
-/// The first layout: the map above the charts, in a grid of two columns, on the left; telemetry
-/// and events on the right
+/// The first layout: the map above the charts, in a grid of two columns, and the states on the
+/// left; telemetry and events on the right
 pub fn default_layout() -> egui_tiles::Tree<Pane> {
     let mut tiles = Tiles::default();
     let map = tiles.insert_pane(Pane::Map);
@@ -59,7 +61,8 @@ pub fn default_layout() -> egui_tiles::Tree<Pane> {
     }
     let telemetry = tiles.insert_pane(Pane::Telemetry);
     let events = tiles.insert_pane(Pane::Events);
-    let left = tiles.insert_vertical_tile(vec![map, charts]);
+    let states = tiles.insert_pane(Pane::Chart(charts::Chart::States));
+    let left = tiles.insert_vertical_tile(vec![map, charts, states]);
     let right = tiles.insert_tab_tile(vec![telemetry, events]);
     let root = tiles.insert_horizontal_tile(vec![left, right]);
     if let Some(egui_tiles::Tile::Container(egui_tiles::Container::Linear(linear))) =
@@ -67,6 +70,7 @@ pub fn default_layout() -> egui_tiles::Tree<Pane> {
     {
         linear.shares.set_share(map, 1.4);
         linear.shares.set_share(charts, 1.0);
+        linear.shares.set_share(states, 0.5);
     }
     if let Some(egui_tiles::Tile::Container(egui_tiles::Container::Linear(linear))) =
         tiles.get_mut(root)

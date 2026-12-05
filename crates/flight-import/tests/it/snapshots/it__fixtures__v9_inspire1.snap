@@ -88,12 +88,12 @@ expression: digest(& import(stringify! (v9_inspire1)))
       "On (On)"
     ],
     "FlightMode": [
-      "GPSAtti (Positioning)",
-      "AssistedTakeoff (Takeoff)",
-      "AutoLanding (Landing)"
+      "P-GPS (Positioning)",
+      "Takeoff (Takeoff)",
+      "Landing (Landing)"
     ],
     "GimbalMode": [
-      "YawFollow (Other)"
+      "Follow (Other)"
     ],
     "GoHomeStatus": [
       "Standby (Off)"
@@ -102,8 +102,8 @@ expression: digest(& import(stringify! (v9_inspire1)))
       "On (On)"
     ],
     "OnGround": [
-      "On (On)",
-      "Off (Off)"
+      "On ground (On)",
+      "In air (Off)"
     ]
   },
   "summary": {

@@ -256,6 +256,18 @@ pub fn value_readout(
     let text = value
         .filter(|v| v.is_finite())
         .map_or_else(|| "—".to_owned(), |v| number(v, precision));
+    let unit = if value.is_some() { unit } else { "" };
+    text_readout(ui, color, label, &text, unit)
+}
+
+/// A label above a value in text, with its unit when it has one
+pub fn text_readout(
+    ui: &mut Ui,
+    color: Option<Color32>,
+    label: &str,
+    text: &str,
+    unit: &str,
+) -> Response {
     ui.vertical(|ui| {
         ui.spacing_mut().item_spacing.y = 2.0;
         ui.horizontal(|ui| {
@@ -267,12 +279,8 @@ pub fn value_readout(
             section_label(ui, label);
         });
         let mut job = LayoutJob::default();
-        job.append(
-            &text,
-            0.0,
-            TextFormat::simple(theme::mono(20.0), theme::INK),
-        );
-        if value.is_some() && !unit.is_empty() {
+        job.append(text, 0.0, TextFormat::simple(theme::mono(20.0), theme::INK));
+        if !unit.is_empty() {
             job.append(
                 unit,
                 4.0,

@@ -308,6 +308,21 @@ impl ViewerApp {
             };
             self.dispatch(Call::new(id, json!({})));
         }
+        // The arrows step through the events, and with Shift through the flight modes
+        if typing || self.session.flight().is_none() {
+            return;
+        }
+        for (key, direction) in [
+            (egui::Key::ArrowLeft, "previous"),
+            (egui::Key::ArrowRight, "next"),
+        ] {
+            let params = json!({ "direction": direction });
+            if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, key)) {
+                self.dispatch(Call::new("playback_step_event", params));
+            } else if ctx.input_mut(|i| i.consume_key(egui::Modifiers::SHIFT, key)) {
+                self.dispatch(Call::new("playback_step_flight_mode", params));
+            }
+        }
     }
 
     fn expire_toasts(&mut self, ctx: &egui::Context) {

@@ -96,13 +96,12 @@ expression: digest(& import(stringify! (v14_mini4pro)))
   ],
   "states": {
     "FlightMode": [
-      "GPSAtti (Positioning)",
-      "EngineStart (Other)",
-      "AutoTakeoff (Takeoff)",
-      "ConfirmLanding (Landing)"
+      "P-GPS (Positioning)",
+      "Takeoff (Takeoff)",
+      "Landing (Landing)"
     ],
     "GimbalMode": [
-      "YawFollow (Other)"
+      "Follow (Other)"
     ],
     "GoHomeStatus": [
       "Standby (Off)"
@@ -112,22 +111,22 @@ expression: digest(& import(stringify! (v14_mini4pro)))
       "Off (Off)"
     ],
     "OnGround": [
-      "On (On)",
-      "Off (Off)"
+      "On ground (On)",
+      "In air (Off)"
     ],
     "PositionSource": [
-      "Gnss (Other)"
+      "GNSS (Other)"
     ],
     "RemoteModeSwitch": [
-      "Normal (Other)"
+      "Normal (N) (Positioning)"
     ],
     "WindDirection": [
       "Unknown (Other)",
-      "NorthWest (Other)",
-      "North (Other)",
-      "NorthEast (Other)",
-      "East (Other)",
-      "SouthEast (Other)"
+      "From NW (Other)",
+      "From N (Other)",
+      "From NE (Other)",
+      "From E (Other)",
+      "From SE (Other)"
     ]
   },
   "summary": {

@@ -142,6 +142,22 @@ fn the_playhead_moves_with_seek_play_and_events() {
     assert_eq!(step["event"]["kind"], "takeoff");
     assert_eq!(session.playhead(), step["t"].as_f64().unwrap());
 
+    let mode = run(
+        &mut session,
+        "playback_step_flight_mode",
+        json!({ "direction": "next" }),
+    );
+    assert_eq!(mode["flight_mode"], "Atti");
+    assert_eq!(session.playhead(), mode["t"].as_f64().unwrap());
+    let back = run(
+        &mut session,
+        "playback_step_flight_mode",
+        json!({ "direction": "previous" }),
+    );
+    assert_eq!(back["flight_mode"], "Takeoff");
+    assert!(back["t"].as_f64().unwrap() < mode["t"].as_f64().unwrap());
+    assert_eq!(session.playhead(), back["t"].as_f64().unwrap());
+
     let telemetry = run(&mut session, "telemetry_at", json!({}));
     assert_eq!(telemetry["states"]["motors_on"], "On");
     assert!(telemetry["values"]["height_above_takeoff"].is_number());

@@ -169,7 +169,7 @@ fn timeline(app: &mut ViewerApp, ui: &mut Ui) {
     ui.add_enabled_ui(flight.is_some(), |ui| {
         ui.horizontal(|ui| {
             ui.set_height(theme::CONTROL_HEIGHT);
-            if widgets::icon_button(ui, Icon::Previous, "Previous event").clicked() {
+            if widgets::icon_button(ui, Icon::Previous, "Previous event (←)").clicked() {
                 calls.push(Call::new(
                     "playback_step_event",
                     json!({ "direction": "previous" }),
@@ -183,7 +183,7 @@ fn timeline(app: &mut ViewerApp, ui: &mut Ui) {
             if widgets::icon_button(ui, icon, tip).clicked() {
                 calls.push(Call::new(id, json!({})));
             }
-            if widgets::icon_button(ui, Icon::Next, "Next event").clicked() {
+            if widgets::icon_button(ui, Icon::Next, "Next event (→)").clicked() {
                 calls.push(Call::new(
                     "playback_step_event",
                     json!({ "direction": "next" }),
@@ -271,7 +271,7 @@ fn scrubber(ui: &mut Ui, flight: Option<&FlightLog>, playhead: f64) -> Option<f6
     painter.rect_filled(
         Rect::from_x_y_ranges(bar.left()..=px, bar.y_range()),
         radius,
-        theme::ACCENT.gamma_multiply(0.35),
+        theme::ACCENT,
     );
     painter.circle(
         egui::pos2(px, bar.center().y),

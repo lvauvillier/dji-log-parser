@@ -97,6 +97,8 @@ pub enum StateCategory {
     Manual,
     Attitude,
     Positioning,
+    /// Faster than positioning, with less protection
+    Sport,
     Intelligent,
     Takeoff,
     Landing,

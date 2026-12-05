@@ -9,7 +9,7 @@ use egui::{
     Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, FontTweak, Margin,
     Stroke, TextStyle, Visuals,
 };
-use flight_model::{BatteryChannel, Channel};
+use flight_model::{BatteryChannel, Channel, Flag, StateCategory, StateValue};
 
 // Surfaces, in steps of near-black
 
@@ -190,6 +190,39 @@ pub fn channel_color(channel: Channel) -> Color32 {
         Channel::DistanceToHome | Channel::DistanceTraveled => Color32::from_rgb(0xb6, 0x8c, 0xf5),
         Channel::Signal(_) => Color32::from_rgb(0x8f, 0xa3, 0xb8),
         _ => INK_2,
+    }
+}
+
+/// The colors of the states, each with one meaning, as in the Rerun export: blue the normal
+/// flight, orange what the aircraft does by itself, aqua the assisted modes, yellow the modes
+/// with less protection, gray the rest
+pub mod states {
+    use egui::Color32;
+
+    pub const NORMAL: Color32 = Color32::from_rgb(57, 135, 229);
+    pub const AUTOMATIC: Color32 = Color32::from_rgb(217, 89, 38);
+    pub const ASSISTED: Color32 = Color32::from_rgb(25, 158, 112);
+    pub const NEUTRAL: Color32 = Color32::from_rgb(137, 135, 129);
+}
+
+/// The color of a state's value, None for a value that isn't drawn (off, standby)
+pub fn state_color(channel: Channel, value: &StateValue) -> Option<Color32> {
+    use StateCategory as C;
+    let on = value.category == C::On;
+    match channel {
+        Channel::OnGround => Some(if on { states::NEUTRAL } else { states::NORMAL }),
+        Channel::MotorsOn => on.then_some(SUCCESS),
+        Channel::GoHomeStatus => on.then_some(states::AUTOMATIC),
+        Channel::Flag(Flag::CriticalBattery | Flag::MotorBlocked) => on.then_some(ERROR),
+        Channel::Flag(_) => on.then_some(WARNING),
+        _ => match value.category {
+            C::Off => None,
+            C::Positioning => Some(states::NORMAL),
+            C::Sport | C::Attitude | C::Manual => Some(WARNING),
+            C::Intelligent => Some(states::ASSISTED),
+            C::Takeoff | C::Landing | C::ReturnHome => Some(states::AUTOMATIC),
+            C::On | C::Other => Some(states::NEUTRAL),
+        },
     }
 }
 

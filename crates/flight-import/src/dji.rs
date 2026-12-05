@@ -8,7 +8,10 @@ use std::collections::BTreeMap;
 use chrono::{DateTime, TimeDelta, Utc};
 use dji_log_parser::frame::Frame;
 use dji_log_parser::layout::details::Details;
-use dji_log_parser::record::osd::FlightMode;
+use dji_log_parser::record::gimbal::GimbalMode;
+use dji_log_parser::record::osd::{FlightMode, GoHomeStatus, PositionSource, WindDirection};
+use dji_log_parser::record::rc_display_field::RCModeSwitch;
+use dji_log_parser::record::rtk_difference::RtkSolution;
 use dji_log_parser::DJILog;
 use flight_model::{
     Aircraft, Angle, App, Axis, BatteryChannel, BatteryId, BatteryInfo, Channel, Direction, Event,
@@ -346,40 +349,71 @@ fn states(frames: &[Frame]) -> BTreeMap<Channel, States> {
             States::from_frames(frames.iter().map(|f| value(f).unwrap_or(unknown.clone())));
         map.insert(channel, states);
     };
-    let other = |label: String| StateValue::new(label, StateCategory::Other);
+    let other = |label: &str| StateValue::new(label, StateCategory::Other);
 
     add(Channel::FlightMode, &|f| f.osd.flyc_state.map(flight_mode));
     add(Channel::GoHomeStatus, &|f| {
-        f.osd.go_home_status.map(|status| {
-            let label = format!("{status:?}");
-            let category = if label == "Standby" {
-                StateCategory::Off
-            } else {
-                StateCategory::On
-            };
-            StateValue::new(label, category)
-        })
+        f.osd.go_home_status.map(return_home)
     });
     add(Channel::MotorsOn, &|f| {
         Some(StateValue::bool(f.osd.is_motor_on))
     });
     add(Channel::OnGround, &|f| {
-        Some(StateValue::bool(f.osd.is_on_ground))
+        Some(match f.osd.is_on_ground {
+            true => StateValue::new("On ground", StateCategory::On),
+            false => StateValue::new("In air", StateCategory::Off),
+        })
     });
     add(Channel::GimbalMode, &|f| {
-        f.gimbal.mode.map(|v| other(format!("{v:?}")))
+        f.gimbal.mode.map(|mode| match mode {
+            GimbalMode::YawFollow => other("Follow"),
+            GimbalMode::Free => other("Free"),
+            GimbalMode::FPV => other("FPV"),
+            GimbalMode::Unknown(code) => unknown(code),
+        })
     });
     add(Channel::RemoteModeSwitch, &|f| {
-        f.rc.mode_switch.map(|v| other(format!("{v:?}")))
+        f.rc.mode_switch.map(|mode| match mode {
+            RCModeSwitch::Sport => StateValue::new("Sport (S)", StateCategory::Sport),
+            RCModeSwitch::Normal => StateValue::new("Normal (N)", StateCategory::Positioning),
+            RCModeSwitch::Tripod => {
+                StateValue::new("Tripod or Cine (T/C)", StateCategory::Positioning)
+            }
+            RCModeSwitch::Unknown(code) => unknown(code),
+        })
     });
     add(Channel::PositionSource, &|f| {
-        f.osd.position_source.map(|v| other(format!("{v:?}")))
+        f.osd.position_source.map(|source| match source {
+            PositionSource::Vision => other("Vision"),
+            PositionSource::Gnss => other("GNSS"),
+            PositionSource::RtkFixed => other("RTK fixed"),
+            PositionSource::Unknown(code) => unknown(code),
+        })
     });
     add(Channel::RtkSolution, &|f| {
-        f.rtk.solution.map(|v| other(format!("{v:?}")))
+        f.rtk.solution.map(|solution| match solution {
+            RtkSolution::None => StateValue::new("None", StateCategory::Off),
+            RtkSolution::Single => other("Single"),
+            RtkSolution::Float => other("Float"),
+            RtkSolution::Fixed => other("Fixed"),
+            RtkSolution::Unknown(code) => unknown(code),
+        })
     });
     add(Channel::WindDirection, &|f| {
-        f.osd.wind_direction.map(|v| other(format!("{v:?}")))
+        f.osd.wind_direction.map(|direction| {
+            use WindDirection::*;
+            match direction {
+                North => other("From N"),
+                NorthEast => other("From NE"),
+                East => other("From E"),
+                SouthEast => other("From SE"),
+                South => other("From S"),
+                SouthWest => other("From SW"),
+                West => other("From W"),
+                NorthWest => other("From NW"),
+                Unknown(code) => unknown(code),
+            }
+        })
     });
 
     // Flags: only those that were on at least once
@@ -404,23 +438,64 @@ fn states(frames: &[Frame]) -> BTreeMap<Channel, States> {
     map
 }
 
-/// A flight mode with its generic category
+/// A value the parser doesn't name, with its code
+fn unknown(code: u8) -> StateValue {
+    StateValue::new(format!("Unknown ({code})"), StateCategory::Other).with_code(i64::from(code))
+}
+
+/// A flight mode, with the name the DJI apps show and its generic category. The modes the apps
+/// show under one name are one value: P-GPS covers three of them.
 fn flight_mode(mode: FlightMode) -> StateValue {
     use FlightMode::*;
-    let category = match mode {
-        Manual => StateCategory::Manual,
-        Atti | AttiCourseLock | AttiHover | AttiLimited => StateCategory::Attitude,
-        AssistedTakeoff | AutoTakeoff => StateCategory::Takeoff,
-        AutoLanding | AttiLanding | ConfirmLanding => StateCategory::Landing,
-        GoHome => StateCategory::ReturnHome,
-        GPSWaypoint | GPSHotPoint | GPSFollowMe | ActiveTrack | TapFly | Pano | Draw
-        | QuickShot | MasterShots | TerrainTracking | Farming | TrackHeadlock | PalmControl
-        | ClickGo => StateCategory::Intelligent,
-        Hover | GPSBlake | GPSAtti | GPSCourseLock | GPSHomeLock | GPSAttiWristband | GPSSport
-        | GPSNovice | GPSGentle | Joystick | FPV | Cinematic | Tripod => StateCategory::Positioning,
-        _ => StateCategory::Other,
+    use StateCategory::{Attitude, Intelligent, Landing, Positioning, ReturnHome, Sport, Takeoff};
+    let (label, category) = match mode {
+        Manual => ("Manual", StateCategory::Manual),
+        Atti | AttiCourseLock | AttiHover | AttiLimited => ("Atti", Attitude),
+        Hover | GPSBlake | GPSAtti => ("P-GPS", Positioning),
+        GPSSport => ("Sport", Sport),
+        Tripod => ("Tripod", Positioning),
+        Cinematic => ("Cine", Positioning),
+        GPSNovice => ("Beginner", Positioning),
+        GPSGentle => ("Gentle", Positioning),
+        GPSAttiWristband => ("Wristband", Positioning),
+        Joystick => ("Joystick", Positioning),
+        FPV => ("FPV", Positioning),
+        GPSCourseLock => ("Course lock", Intelligent),
+        GPSHomeLock => ("Home lock", Intelligent),
+        GPSHotPoint => ("POI", Intelligent),
+        GPSWaypoint => ("Waypoints", Intelligent),
+        GPSFollowMe => ("Follow me", Intelligent),
+        ActiveTrack => ("ActiveTrack", Intelligent),
+        TrackHeadlock | QuickShot => ("QuickShot", Intelligent),
+        TapFly => ("TapFly", Intelligent),
+        Draw => ("Draw", Intelligent),
+        Pano => ("Pano", Intelligent),
+        TerrainTracking => ("Terrain follow", Intelligent),
+        Farming => ("Farming", Intelligent),
+        ClickGo => ("Click and go", Intelligent),
+        PalmControl => ("Palm control", Intelligent),
+        MasterShots => ("MasterShots", Intelligent),
+        EngineStart | AssistedTakeoff | AutoTakeoff => ("Takeoff", Takeoff),
+        AutoLanding | AttiLanding | ConfirmLanding => ("Landing", Landing),
+        GoHome => ("Go home", ReturnHome),
+        Unknown(code) => return unknown(code),
     };
-    StateValue::new(format!("{mode:?}"), category)
+    StateValue::new(label, category)
+}
+
+/// The step of a return to home; on standby outside of one
+fn return_home(status: GoHomeStatus) -> StateValue {
+    let label = match status {
+        GoHomeStatus::Standby => return StateValue::new("Standby", StateCategory::Off),
+        GoHomeStatus::Preascending => "Preascending",
+        GoHomeStatus::Align => "Aligning",
+        GoHomeStatus::Ascending => "Ascending",
+        GoHomeStatus::Cruise => "Cruising",
+        GoHomeStatus::Braking => "Braking",
+        GoHomeStatus::Bypassing => "Bypassing",
+        GoHomeStatus::Unknown(code) => return unknown(code),
+    };
+    StateValue::new(label, StateCategory::On)
 }
 
 fn events(frames: &[Frame]) -> Vec<Event> {

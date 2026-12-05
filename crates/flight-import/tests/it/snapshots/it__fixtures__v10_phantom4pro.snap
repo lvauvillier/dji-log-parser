@@ -109,9 +109,8 @@ expression: digest(& import(stringify! (v10_phantom4pro)))
       "On (On)"
     ],
     "FlightMode": [
-      "EngineStart (Other)",
-      "AssistedTakeoff (Takeoff)",
-      "GPSAtti (Positioning)"
+      "Takeoff (Takeoff)",
+      "P-GPS (Positioning)"
     ],
     "GimbalMode": [
       "FPV (Other)"
@@ -123,8 +122,8 @@ expression: digest(& import(stringify! (v10_phantom4pro)))
       "On (On)"
     ],
     "OnGround": [
-      "On (On)",
-      "Off (Off)"
+      "On ground (On)",
+      "In air (Off)"
     ]
   },
   "summary": {

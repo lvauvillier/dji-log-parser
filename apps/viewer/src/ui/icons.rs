@@ -24,6 +24,8 @@ pub enum Icon {
     Key,
     Relief,
     Fit,
+    /// Lanes of spans, for the states
+    Lanes,
 }
 
 /// Paints `icon` in the square `rect`. A translucent color is first made opaque over the panel
@@ -88,6 +90,14 @@ pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
         Icon::Chart => vec![
             line(&[(3.0, 3.0), (3.0, 21.0), (21.0, 21.0)]),
             line(&[(6.5, 16.0), (10.5, 10.5), (14.0, 13.5), (20.0, 6.0)]),
+        ],
+        Icon::Lanes => vec![
+            line(&[(3.0, 6.0), (9.0, 6.0)]),
+            line(&[(12.0, 6.0), (21.0, 6.0)]),
+            line(&[(3.0, 12.0), (15.0, 12.0)]),
+            line(&[(18.0, 12.0), (21.0, 12.0)]),
+            line(&[(3.0, 18.0), (6.0, 18.0)]),
+            line(&[(9.0, 18.0), (21.0, 18.0)]),
         ],
         Icon::Gauge => vec![
             Shape::line(arc(p(12.0, 14.0), 9.0 * scale, 200.0, 340.0), stroke),

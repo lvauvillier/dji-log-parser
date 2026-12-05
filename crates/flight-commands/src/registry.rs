@@ -232,6 +232,23 @@ static COMMANDS: &[CommandSpec] = &[
         run: Run::Now(playback_step_event),
     },
     CommandSpec {
+        id: "playback_step_flight_mode",
+        title: "Next or previous flight mode",
+        summary: "Moves the playhead to the next or previous change of flight mode.",
+        effects: PLAYBACK,
+        requires: Requires::OpenFlight,
+        params: || {
+            json!({
+                "type": "object",
+                "properties": {
+                    "direction": { "type": "string", "enum": ["next", "previous"] }
+                },
+                "required": ["direction"]
+            })
+        },
+        run: Run::Now(playback_step_flight_mode),
+    },
+    CommandSpec {
         id: "selection_set",
         title: "Select a range",
         summary: "Selects a range of time of the flight.",
@@ -602,6 +619,28 @@ fn playback_step_event(session: &mut Session, call: &Call) -> Result<Value, Comm
             Ok(json!({ "t": event.t, "event": event_json(event) }))
         }
         None => Ok(json!({ "t": t, "event": null })),
+    }
+}
+
+fn playback_step_flight_mode(session: &mut Session, call: &Call) -> Result<Value, CommandError> {
+    let t = session.playhead();
+    let log = Arc::clone(flight(session));
+    let change = match required_string(&call.params, "direction")? {
+        "next" => log.next_state_change_after(Channel::FlightMode, t),
+        "previous" => log.previous_state_change_before(Channel::FlightMode, t),
+        other => {
+            return Err(CommandError::new(
+                ErrorCode::InvalidParams,
+                format!("`direction` must be next or previous, not `{other}`"),
+            ))
+        }
+    };
+    match change {
+        Some((at, mode)) => {
+            session.seek(at);
+            Ok(json!({ "t": at, "flight_mode": mode.label }))
+        }
+        None => Ok(json!({ "t": t, "flight_mode": null })),
     }
 }
 

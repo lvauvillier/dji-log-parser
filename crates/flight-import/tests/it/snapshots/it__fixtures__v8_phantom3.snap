@@ -93,13 +93,13 @@ expression: digest(& import(stringify! (v8_phantom3)))
   ],
   "states": {
     "FlightMode": [
-      "GPSAtti (Positioning)",
-      "AutoTakeoff (Takeoff)",
-      "AutoLanding (Landing)"
+      "P-GPS (Positioning)",
+      "Takeoff (Takeoff)",
+      "Landing (Landing)"
     ],
     "GimbalMode": [
       "Unknown (Other)",
-      "YawFollow (Other)"
+      "Follow (Other)"
     ],
     "GoHomeStatus": [
       "Standby (Off)"
@@ -109,8 +109,8 @@ expression: digest(& import(stringify! (v8_phantom3)))
       "Off (Off)"
     ],
     "OnGround": [
-      "On (On)",
-      "Off (Off)"
+      "On ground (On)",
+      "In air (Off)"
     ]
   },
   "summary": {

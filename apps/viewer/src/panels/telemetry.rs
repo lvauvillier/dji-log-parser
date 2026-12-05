@@ -32,6 +32,12 @@ pub fn ui(ui: &mut Ui, flight: &FlightLog, session: &Session) {
                 unit,
             })
             .collect();
+        let mode = flight.state_at(Channel::FlightMode, t);
+        if let Some(mode) = mode {
+            let color = theme::state_color(Channel::FlightMode, mode);
+            widgets::text_readout(ui, color, "Flight mode", &mode.label, "");
+            ui.add_space(14.0);
+        }
         grid(ui, "now", &now);
 
         ui.add_space(20.0);

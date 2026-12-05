@@ -209,6 +209,34 @@ impl FlightLog {
         self.events[..end].iter().rev().find(|e| filter.matches(e))
     }
 
+    /// The changes of a state channel after its first value: the time of each and the new value
+    pub fn state_changes(&self, channel: Channel) -> impl Iterator<Item = (f64, &StateValue)> + '_ {
+        let states = self.states.get(&channel);
+        states
+            .into_iter()
+            .flat_map(|states| states.transitions.iter().skip(1))
+            .filter_map(move |&(frame, value)| {
+                let t = *self.timeline.t.get(frame as usize)?;
+                Some((t, states?.values.get(value as usize)?))
+            })
+    }
+
+    /// The first change of a state channel after a time
+    pub fn next_state_change_after(&self, channel: Channel, t: f64) -> Option<(f64, &StateValue)> {
+        self.state_changes(channel).find(|(at, _)| *at > t)
+    }
+
+    /// The last change of a state channel before a time
+    pub fn previous_state_change_before(
+        &self,
+        channel: Channel,
+        t: f64,
+    ) -> Option<(f64, &StateValue)> {
+        self.state_changes(channel)
+            .take_while(|(at, _)| *at < t)
+            .last()
+    }
+
     /// The positions of the flight: the frames without position are left out
     pub fn track(&self) -> Vec<TrackPoint> {
         let (Some(latitude), Some(longitude)) = (
@@ -327,6 +355,14 @@ mod tests {
             Channel::OnGround,
             States::from_frames((0..frames).map(|i| StateValue::bool(!airborne(i)))),
         );
+        states.insert(
+            Channel::FlightMode,
+            States::from_frames((0..frames).map(|i| match i {
+                ..300 => StateValue::new("GPS", StateCategory::Positioning),
+                300..400 => StateValue::new("Waypoints", StateCategory::Intelligent),
+                _ => StateValue::new("GPS", StateCategory::Positioning),
+            })),
+        );
         FlightLog::new(FlightData {
             timeline: Timeline::new(None, t),
             series,
@@ -406,5 +442,20 @@ mod tests {
         assert!(log
             .next_event_after(50.0, EventFilter::Severity(Severity::Warning))
             .is_none());
+    }
+
+    #[test]
+    fn state_changes_leave_out_the_first_value() {
+        let log = flight();
+        let changes: Vec<(f64, &str)> = log
+            .state_changes(Channel::FlightMode)
+            .map(|(t, value)| (t, value.label.as_str()))
+            .collect();
+        assert_eq!(changes, [(30.0, "Waypoints"), (40.0, "GPS")]);
+        let next = log.next_state_change_after(Channel::FlightMode, 30.0);
+        assert_eq!(next.map(|(t, _)| t), Some(40.0));
+        let previous = log.previous_state_change_before(Channel::FlightMode, 30.0);
+        assert_eq!(previous, None);
+        assert_eq!(log.state_changes(Channel::GimbalMode).count(), 0);
     }
 }
