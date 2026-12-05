@@ -435,7 +435,8 @@ fn state_tooltip(
         signed_clock(span.from - start),
         signed_clock(span.to - start)
     );
-    response.clone().on_hover_ui_at_pointer(|ui| {
+    // At once and while the pointer moves, not after it rests as egui's tooltips do
+    egui::Tooltip::for_widget(response).at_pointer().show(|ui| {
         ui.label(
             egui::RichText::new(text)
                 .font(theme::mono(11.0))

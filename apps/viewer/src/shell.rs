@@ -6,7 +6,7 @@ use egui::{
     StrokeKind, Ui, Vec2,
 };
 use flight_commands::Call;
-use flight_model::{FlightLog, Phase};
+use flight_model::FlightLog;
 use serde_json::json;
 
 use crate::app::ViewerApp;
@@ -15,8 +15,12 @@ use crate::theme;
 use crate::ui::icons::{self, Icon};
 use crate::ui::widgets::{self, Kind, Tone};
 
+/// The radius of the playhead on the time bar
+const KNOB_RADIUS: f32 = 6.0;
+
 /// Playback speeds offered in the timeline
-const SPEEDS: [(f64, &str); 5] = [
+const SPEEDS: [(f64, &str); 6] = [
+    (0.25, "0.25×"),
     (0.5, "0.5×"),
     (1.0, "1×"),
     (2.0, "2×"),
@@ -206,14 +210,15 @@ fn timeline(app: &mut ViewerApp, ui: &mut Ui) {
                     .font(theme::mono(13.0))
                     .color(theme::INK_2),
             );
+            ui.add_space(8.0);
 
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 let labels = SPEEDS.map(|(_, label)| label);
                 let selected = SPEEDS
                     .iter()
                     .position(|(speed, _)| (speed - app.session.speed()).abs() < 1e-9)
-                    .unwrap_or(1);
-                if let Some(index) = widgets::segmented(ui, &labels, selected) {
+                    .unwrap_or(2);
+                if let Some(index) = widgets::dropdown(ui, "speed", &labels, selected) {
                     calls.push(Call::new(
                         "playback_set_speed",
                         json!({ "speed": SPEEDS[index].0 }),
@@ -231,13 +236,17 @@ fn timeline(app: &mut ViewerApp, ui: &mut Ui) {
     }
 }
 
-/// The time bar: flight phases and the playhead. Returns the time clicked or dragged to.
+/// The time bar and the playhead. Returns the time clicked or dragged to.
 fn scrubber(ui: &mut Ui, flight: Option<&FlightLog>, playhead: f64) -> Option<f64> {
     let size = Vec2::new(ui.available_width(), theme::CONTROL_HEIGHT);
     let (rect, response) = ui.allocate_exact_size(size, Sense::click_and_drag());
     response
         .widget_info(|| egui::WidgetInfo::labeled(egui::Role::Slider, ui.is_enabled(), "Playhead"));
-    let bar = Rect::from_center_size(rect.center(), Vec2::new(rect.width(), 8.0));
+    // The playhead's knob stays inside the bar's room at both ends
+    let bar = Rect::from_center_size(
+        rect.center(),
+        Vec2::new(rect.width() - 2.0 * KNOB_RADIUS, 8.0),
+    );
     let painter = ui.painter();
     let radius = CornerRadius::same(theme::CONTROL_RADIUS);
     painter.rect_filled(bar, radius, theme::SUNKEN);
@@ -248,15 +257,6 @@ fn scrubber(ui: &mut Ui, flight: Option<&FlightLog>, playhead: f64) -> Option<f6
     }
     let x = |t: f64| bar.left() + ((t - start) / (end - start)) as f32 * bar.width();
 
-    for (range, phase) in &flight.phases {
-        let color = match phase {
-            Phase::Ground => continue,
-            Phase::Flight => theme::WASH_HOVER,
-            Phase::ReturnHome => theme::WARNING.gamma_multiply(0.35),
-        };
-        let span = Rect::from_x_y_ranges(x(range.start)..=x(range.end), bar.y_range());
-        painter.rect_filled(span, radius, color);
-    }
     let px = x(playhead);
     painter.rect_filled(
         Rect::from_x_y_ranges(bar.left()..=px, bar.y_range()),
@@ -265,17 +265,22 @@ fn scrubber(ui: &mut Ui, flight: Option<&FlightLog>, playhead: f64) -> Option<f6
     );
     painter.circle(
         egui::pos2(px, bar.center().y),
-        6.0,
+        KNOB_RADIUS,
         theme::INK,
         Stroke::new(2.0, theme::CHROME),
     );
 
     // The time moves sideways, as on the charts
     let mut response = response.on_hover_cursor(egui::CursorIcon::ResizeHorizontal);
-    if !response.dragged() {
-        if let Some(pointer) = response.hover_pos() {
-            response = hover(ui, response, flight, bar, pointer.x, start, end);
-        }
+    // Also while dragging, wherever the pointer goes: the time it is at
+    let pointer = if response.dragged() {
+        response.interact_pointer_pos()
+    } else {
+        response.hover_pos()
+    };
+    if let Some(pointer) = pointer {
+        let x = pointer.x.clamp(bar.left(), bar.right());
+        response = hover(ui, response, flight, bar, x, start, end);
     }
     if response.dragged() {
         // Kept while the drag goes beyond the bar
@@ -289,8 +294,7 @@ fn scrubber(ui: &mut Ui, flight: Option<&FlightLog>, playhead: f64) -> Option<f6
     None
 }
 
-/// Under the pointer: the event near it, else the time and the phase of the flight, with a mark
-/// on the bar
+/// Under the pointer: the event near it, else the time, with a mark on the bar
 fn hover(
     ui: &Ui,
     response: egui::Response,
@@ -319,7 +323,15 @@ fn hover(
         .map(|(e, _)| e);
     let t = near.map_or_else(|| t_of(x), |e| e.t);
     let time = clock(t - start);
-    response.on_hover_ui_at_pointer(|ui| {
+    // At once and while the pointer moves, not after it rests as egui's tooltips do; centered
+    // above the bar at the pointer
+    let mut tooltip = egui::Tooltip::for_widget(&response);
+    tooltip.popup = tooltip
+        .popup
+        .at_position(egui::pos2(x, bar.top() - 4.0))
+        .align(egui::RectAlign::TOP)
+        .align_alternatives(&[]);
+    tooltip.show(|ui| {
         let mono = theme::mono(11.0);
         match near {
             Some(event) => {
@@ -333,19 +345,11 @@ fn hover(
                 });
             }
             None => {
-                let phase = match flight.phase_at(t) {
-                    Some(Phase::Ground) => "On the ground",
-                    Some(Phase::Flight) => "In flight",
-                    Some(Phase::ReturnHome) => "Returning home",
-                    None => "",
-                };
-                ui.horizontal(|ui| {
-                    ui.label(egui::RichText::new(time).font(mono).color(theme::INK));
-                    ui.label(egui::RichText::new(phase).color(theme::INK_3));
-                });
+                ui.label(egui::RichText::new(time).font(mono).color(theme::INK));
             }
         }
-    })
+    });
+    response
 }
 
 /// How close to an event, in points, the pointer shows it

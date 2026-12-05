@@ -12,4 +12,5 @@ All notable changes to the viewer are documented in this file. The viewer has it
 - Arrow keys to step through the events, and with Shift through the changes of flight mode
 - Units: metric with m/s or km/h, or imperial (feet, mph, miles), chosen in the settings and kept between launches, in the charts, the telemetry and the map legend; the settings open from a settings icon
 - Attitude: a panel of the aircraft at the playhead drawn in 3D, seen from behind so that its pitch and roll show, over a compass ring that turns with its heading, with its camera as a pinhole aimed by the gimbal, and the pitch, roll, heading and gimbal pitch under it
-- Timeline tooltips: the time and the phase of the flight under the pointer, or the event near it in the color of its severity, with a mark on the bar; no more ticks of the events above the bar
+- Timeline tooltips: the time under the pointer, or the event near it in the color of its severity, at once and while dragging, with a mark on the bar; no more ticks of the events above the bar nor bands of the flight phases
+- Playback speed: chosen in a dropdown, from 0.25× to 10×

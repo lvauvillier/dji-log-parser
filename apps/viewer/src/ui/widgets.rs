@@ -137,6 +137,30 @@ pub fn toggle_icon(ui: &mut Ui, icon: Icon, tooltip: &str, on: bool) -> Response
         .on_hover_text(tooltip)
 }
 
+/// One choice in a list that opens on a click, for choices too many to show side by side.
+/// Returns the newly chosen index.
+pub fn dropdown(ui: &mut Ui, id: &str, options: &[&str], selected: usize) -> Option<usize> {
+    let font = theme::mono(12.0);
+    let text = |label: &str| egui::RichText::new(label).font(font.clone());
+    let mut chosen = None;
+    egui::ComboBox::from_id_salt(id)
+        .selected_text(text(options.get(selected).copied().unwrap_or("")).color(theme::INK))
+        .width(64.0)
+        .height(f32::INFINITY)
+        .show_ui(ui, |ui| {
+            for (index, label) in options.iter().enumerate() {
+                if ui
+                    .selectable_label(index == selected, text(label))
+                    .clicked()
+                    && index != selected
+                {
+                    chosen = Some(index);
+                }
+            }
+        });
+    chosen
+}
+
 /// One choice among a few, side by side. Returns the newly chosen index.
 pub fn segmented(ui: &mut Ui, options: &[&str], selected: usize) -> Option<usize> {
     let font = theme::mono(12.0);
