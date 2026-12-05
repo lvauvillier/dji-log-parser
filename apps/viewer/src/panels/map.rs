@@ -1,4 +1,4 @@
-//! The map: a vector basemap in the theme's colors, the track colored by a channel, the takeoff
+//! The map: a vector basemap in the theme's colors or satellite imagery, the track colored by a channel, the takeoff
 //! and landing points, the home point and the aircraft at the playhead. A click on the track moves the playhead.
 
 use std::sync::Arc;
@@ -9,11 +9,12 @@ use egui::{
 };
 use flight_commands::{Call, Session};
 use flight_model::{Angle, Channel, EventKind, FlightLog, Quantity};
+use serde::{Deserialize, Serialize};
 use serde_json::json;
-use walkers::sources::{Mapterhorn, OpenFreeMap};
+use walkers::sources::{Attribution, Mapterhorn, OpenFreeMap, TileUrls};
 use walkers::{
-    lon_lat, Color, DemEncoding, HttpOptions, HttpSource, Map, MapMemory, Palette, Position,
-    Projector, StyledSources, Waymark,
+    lon_lat, Color, DemEncoding, HttpOptions, HttpSource, HttpTiles, Map, MapMemory, Palette,
+    Position, Projector, StyledSources, TileId, Tiles, Waymark,
 };
 
 use crate::theme;
@@ -56,12 +57,76 @@ impl ColorBy {
     }
 }
 
+/// What the map shows under the track
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum Basemap {
+    /// Streets and places in the theme's colors, with the relief
+    #[default]
+    Map,
+    /// Aerial imagery
+    Satellite,
+}
+
+impl Basemap {
+    const ALL: [Basemap; 2] = [Basemap::Map, Basemap::Satellite];
+
+    fn label(self) -> &'static str {
+        match self {
+            Basemap::Map => "Map",
+            Basemap::Satellite => "Satellite",
+        }
+    }
+
+    /// From the name given at launch, for screenshots: map or satellite
+    #[cfg_attr(
+        target_arch = "wasm32",
+        expect(dead_code, reason = "no launch options on the web")
+    )]
+    pub fn from_name(name: &str) -> Option<Basemap> {
+        match name {
+            "map" => Some(Basemap::Map),
+            "satellite" => Some(Basemap::Satellite),
+            _ => None,
+        }
+    }
+}
+
+/// Esri's World Imagery, free to use with its credit
+struct EsriWorldImagery;
+
+impl TileUrls for EsriWorldImagery {
+    fn tile_url(&self, tile: TileId) -> String {
+        // Rows before columns
+        format!(
+            "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{}/{}/{}",
+            tile.zoom, tile.y, tile.x
+        )
+    }
+
+    fn attribution(&self) -> Attribution {
+        Attribution {
+            text: "Esri, Maxar, Earthstar Geographics, and the GIS User Community",
+            url: "https://www.esri.com/en-us/legal/terms/full-master-agreement",
+            logo_light: None,
+            logo_dark: None,
+        }
+    }
+
+    fn max_zoom(&self) -> u8 {
+        19
+    }
+}
+
 /// The map's state between frames
 pub struct MapView {
     tiles: StyledSources,
+    satellite: HttpTiles,
+    pub basemap: Basemap,
     memory: MapMemory,
     color_by: ColorBy,
     relief: bool,
+    /// Only the part of the track flown up to the playhead
+    flown_only: bool,
     track: Option<Track>,
 }
 
@@ -75,9 +140,12 @@ impl MapView {
             tiles: StyledSources::new(style(relief), ctx.clone())
                 .with_tiled_source("openmaptiles", basemap)
                 .with_tiled_source("terrain", terrain),
+            satellite: HttpTiles::new(EsriWorldImagery, ctx.clone()),
+            basemap: Basemap::default(),
             memory: MapMemory::default(),
             color_by: ColorBy::Speed,
             relief,
+            flown_only: false,
             track: None,
         }
     }
@@ -88,7 +156,10 @@ impl MapView {
         expect(dead_code, reason = "screenshots are native only")
     )]
     pub fn is_loading(&self) -> bool {
-        self.tiles.stats().in_progress > 0
+        match self.basemap {
+            Basemap::Map => self.tiles.stats().in_progress > 0,
+            Basemap::Satellite => self.satellite.stats().in_progress > 0,
+        }
     }
 
     fn set_relief(&mut self, relief: bool) {
@@ -227,6 +298,12 @@ impl Track {
         }
     }
 
+    /// The color bucket of a value in the gradient
+    fn bucket(&self, value: f32) -> Option<usize> {
+        self.level(value)
+            .map(|l| ((l * BUCKETS as f32) as usize).min(BUCKETS - 1))
+    }
+
     /// Where the value falls between the lowest and the highest, from 0 to 1
     fn level(&self, value: f32) -> Option<f32> {
         let (lo, hi) = self.range?;
@@ -290,14 +367,21 @@ pub fn ui(ui: &mut Ui, view: &mut MapView, session: &Session, units: Units, call
     let aircraft = aircraft_at(flight, playhead);
     let MapView {
         tiles,
+        satellite,
+        basemap,
         memory,
         track,
+        flown_only,
         ..
     } = view;
+    let until = flown_only.then_some(playhead);
     let Some(track) = track.as_ref() else {
         return;
     };
-    let attributions = tiles.attributions();
+    let attributions = match basemap {
+        Basemap::Map => tiles.attributions(),
+        Basemap::Satellite => vec![satellite.attribution()],
+    };
     let mut seek = None;
     let mut follow = None;
 
@@ -306,11 +390,15 @@ pub fn ui(ui: &mut Ui, view: &mut MapView, session: &Session, units: Units, call
             .bounds
             .map_or(lon_lat(0.0, 0.0), |(sw, ne)| middle(sw, ne))
     });
-    let map = Map::new(None, memory, center)
-        .with_layer(tiles, 1.0)
+    let map = Map::new(None, memory, center);
+    let map = match basemap {
+        Basemap::Map => map.with_layer(tiles, 1.0),
+        Basemap::Satellite => map.with_layer(satellite, 1.0),
+    };
+    let map = map
         .show(ui, |ui, response, projector, _memory| {
             let painter = ui.painter().with_clip_rect(response.rect);
-            draw_track(&painter, projector, track, playhead);
+            draw_track(&painter, projector, track, until);
             draw_events(&painter, projector, flight, track);
             if let Some(home) = home_at(flight, playhead) {
                 draw_home(&painter, projector.project(home).to_pos2());
@@ -351,6 +439,7 @@ fn controls(ui: &mut Ui, view: &mut MapView, map: Rect) {
     let area = map.shrink(10.0);
     let mut fit_clicked = false;
     let mut relief = view.relief;
+    let mut flown_only = view.flown_only;
     ui.scope_builder(
         UiBuilder::new()
             .max_rect(area)
@@ -368,7 +457,26 @@ fn controls(ui: &mut Ui, view: &mut MapView, map: Rect) {
                         view.color_by = ColorBy::ALL[index];
                     }
                     ui.add_space(4.0);
-                    if widgets::toggle_icon(ui, Icon::Relief, "Relief", relief).clicked() {
+                    // The whole track, or only the part flown up to the playhead
+                    if let Some(index) =
+                        widgets::segmented(ui, &["Full", "Flown"], usize::from(flown_only))
+                    {
+                        flown_only = index == 1;
+                    }
+                    ui.add_space(4.0);
+                    let labels: Vec<&str> = Basemap::ALL.iter().map(|b| b.label()).collect();
+                    let selected = Basemap::ALL
+                        .iter()
+                        .position(|&b| b == view.basemap)
+                        .unwrap_or(0);
+                    if let Some(index) = widgets::segmented(ui, &labels, selected) {
+                        view.basemap = Basemap::ALL[index];
+                    }
+                    ui.add_space(4.0);
+                    // The relief is drawn on the vector map only
+                    if view.basemap == Basemap::Map
+                        && widgets::toggle_icon(ui, Icon::Relief, "Relief", relief).clicked()
+                    {
                         relief = !relief;
                     }
                     if widgets::icon_button(ui, Icon::Fit, "Fit the track").clicked() {
@@ -378,6 +486,7 @@ fn controls(ui: &mut Ui, view: &mut MapView, map: Rect) {
             });
         },
     );
+    view.flown_only = flown_only;
     if relief != view.relief {
         view.set_relief(relief);
     }
@@ -466,26 +575,29 @@ fn aircraft_at(flight: &FlightLog, t: f64) -> Option<(Position, Option<f32>)> {
     Some((lon_lat(lon, lat), heading))
 }
 
-fn draw_track(painter: &egui::Painter, projector: &Projector, track: &Track, playhead: f64) {
+/// The track, all of it or up to a time
+fn draw_track(painter: &egui::Painter, projector: &Projector, track: &Track, until: Option<f64>) {
     let width = 3.5;
     let mut shapes = Vec::new();
     let mut casing = Vec::new();
-    // The line being built, with its color bucket and whether it is ahead of the playhead
+    // Where the log has no position for a while: dashes, under the track
+    let mut missing = Vec::new();
+    // The line being built, with its color bucket
     let mut line: Vec<Pos2> = Vec::new();
-    let mut key: Option<(Option<usize>, bool)> = None;
+    let mut key: Option<Option<usize>> = None;
     let mut last: Option<Pos2> = None;
 
     let finish = |line: &mut Vec<Pos2>,
-                  key: Option<(Option<usize>, bool)>,
+                  key: Option<Option<usize>>,
                   shapes: &mut Vec<Shape>,
                   casing: &mut Vec<Shape>| {
         if line.len() >= 2 {
-            if let Some((bucket, ahead)) = key {
-                let level = bucket.map(|b| (b as f32 + 0.5) / BUCKETS as f32);
-                let mut color = level.map_or(theme::INK_3, ramp);
-                if ahead {
-                    // Ahead of the playhead: still readable, a step back from the flown part
-                    color = theme::over(color.gamma_multiply(0.6), theme::SUNKEN);
+            if let Some(bucket) = key {
+                let color = line_color(bucket);
+                // Round ends and round sharp turns, which a polyline leaves notched
+                for &at in round_points(line).iter() {
+                    casing.push(Shape::circle_filled(at, (width + 3.0) / 2.0, theme::SUNKEN));
+                    shapes.push(Shape::circle_filled(at, width / 2.0, color));
                 }
                 casing.push(Shape::line(
                     line.clone(),
@@ -499,36 +611,87 @@ fn draw_track(painter: &egui::Painter, projector: &Projector, track: &Track, pla
     };
 
     for (i, point) in track.points.iter().enumerate() {
+        if until.is_some_and(|until| point.t > until) {
+            break;
+        }
         let at = projector.project(point.position).to_pos2();
         if point.breaks {
             finish(&mut line, key, &mut shapes, &mut casing);
             key = None;
             last = None;
+            if let Some(before) = i.checked_sub(1).and_then(|i| track.points.get(i)) {
+                let from = projector.project(before.position).to_pos2();
+                // In the color of the side it leaves
+                let color = line_color(track.bucket(before.value));
+                missing.extend(dashes(from, at, color, width));
+            }
         }
         // Points closer than a point apart add nothing, except the last one
-        let is_last = track.points.get(i + 1).is_none_or(|next| next.breaks);
+        let is_last = track
+            .points
+            .get(i + 1)
+            .is_none_or(|next| next.breaks || until.is_some_and(|until| next.t > until));
         if let Some(previous) = last {
             if previous.distance_sq(at) < 1.0 && !is_last {
                 continue;
             }
         }
-        let bucket = track
-            .level(point.value)
-            .map(|l| ((l * BUCKETS as f32) as usize).min(BUCKETS - 1));
-        let this_key = (bucket, point.t > playhead);
-        if key.is_some_and(|k| k != this_key) {
+        let bucket = track.bucket(point.value);
+        if key.is_some_and(|k| k != bucket) {
             // The new line starts where the last one ended, so that they join
             let joint = *line.last().unwrap_or(&at);
             finish(&mut line, key, &mut shapes, &mut casing);
             line.push(joint);
         }
-        key = Some(this_key);
+        key = Some(bucket);
         line.push(at);
         last = Some(at);
     }
     finish(&mut line, key, &mut shapes, &mut casing);
+    painter.extend(missing);
     painter.extend(casing);
     painter.extend(shapes);
+}
+
+/// The points of a line drawn round: both ends, and the turns sharper than a right angle
+fn round_points(line: &[Pos2]) -> Vec<Pos2> {
+    let mut points = Vec::new();
+    points.extend(line.first());
+    for w in line.windows(3) {
+        let (a, b) = (w[1] - w[0], w[2] - w[1]);
+        if a.dot(b) < 0.0 {
+            points.push(w[1]);
+        }
+    }
+    if line.len() > 1 {
+        points.extend(line.last());
+    }
+    points
+}
+
+/// The color of a line of the track, by its bucket of the gradient
+fn line_color(bucket: Option<usize>) -> Color32 {
+    let level = bucket.map(|b| (b as f32 + 0.5) / BUCKETS as f32);
+    level.map_or(theme::INK_3, ramp)
+}
+
+/// A dashed line between the positions on both sides of a break in the track: the aircraft went
+/// from one to the other, by a way the log doesn't tell
+fn dashes(from: Pos2, to: Pos2, color: Color32, width: f32) -> Vec<Shape> {
+    let (dash, gap) = (6.0, 4.0);
+    let mut shapes = Shape::dashed_line(
+        &[from, to],
+        Stroke::new(width + 3.0, theme::SUNKEN),
+        dash,
+        gap,
+    );
+    shapes.extend(Shape::dashed_line(
+        &[from, to],
+        Stroke::new(width, color),
+        dash,
+        gap,
+    ));
+    shapes
 }
 
 /// Takeoff and landing points. A takeoff before the GNSS fix has no position yet: it is drawn at
@@ -682,18 +845,35 @@ fn attribution(ui: &mut Ui, map: Rect, attributions: &[walkers::sources::Attribu
                 .corner_radius(CornerRadius::same(theme::CONTROL_RADIUS))
                 .inner_margin(Margin::symmetric(6, 2))
                 .show(ui, |ui| {
+                    // A row as tall as the text, not as a button
+                    let font = theme::body(10.0);
+                    ui.spacing_mut().interact_size.y = ui.fonts_mut(|f| f.row_height(&font));
                     ui.horizontal(|ui| {
                         ui.spacing_mut().item_spacing.x = 8.0;
                         for credit in attributions {
-                            ui.hyperlink_to(
-                                egui::RichText::new(credit.text)
-                                    .font(theme::body(10.0))
-                                    .color(theme::INK_3),
-                                credit.url,
-                            );
+                            credit_link(ui, credit);
                         }
                     });
                 });
         },
     );
+}
+
+/// A credit that opens its page: lighter under the pointer, without the underline of a link
+fn credit_link(ui: &mut Ui, credit: &walkers::sources::Attribution) {
+    let galley =
+        ui.painter()
+            .layout_no_wrap(credit.text.to_owned(), theme::body(10.0), theme::INK_3);
+    let (rect, response) = ui.allocate_exact_size(galley.size(), egui::Sense::click());
+    let color = if response.hovered() {
+        theme::INK
+    } else {
+        theme::INK_3
+    };
+    ui.painter().galley(rect.min, galley, color);
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Link, true, credit.text));
+    let response = response.on_hover_cursor(egui::CursorIcon::PointingHand);
+    if response.clicked() {
+        ui.ctx().open_url(egui::OpenUrl::new_tab(credit.url));
+    }
 }

@@ -45,6 +45,8 @@ pub struct Toast {
 
 /// Where the units are saved
 const UNITS_KEY: &str = "units";
+/// Where the map's basemap is saved
+const BASEMAP_KEY: &str = "basemap";
 
 pub struct ViewerApp {
     pub session: Session,
@@ -83,7 +85,16 @@ impl ViewerApp {
         let mut app = ViewerApp {
             session: Session::new(backend.clone()),
             tree: panels::default_layout(),
-            map: MapView::new(&cc.egui_ctx),
+            map: {
+                let mut map = MapView::new(&cc.egui_ctx);
+                if let Some(basemap) = cc
+                    .storage
+                    .and_then(|storage| eframe::get_value(storage, BASEMAP_KEY))
+                {
+                    map.basemap = basemap;
+                }
+                map
+            },
             charts: ChartsView::default(),
             toasts: Vec::new(),
             activity: None,
@@ -159,6 +170,11 @@ impl ViewerApp {
         self.open_at = var_os("VIEWER_AT").and_then(|t| t.to_str()?.parse().ok());
         if let Some(units) = var_os("VIEWER_UNITS").and_then(|u| Units::from_name(u.to_str()?)) {
             self.units = units;
+        }
+        if let Some(basemap) = var_os("VIEWER_BASEMAP")
+            .and_then(|b| crate::panels::map::Basemap::from_name(b.to_str()?))
+        {
+            self.map.basemap = basemap;
         }
         self.screenshot = var_os("VIEWER_SCREENSHOT").map(|path| Screenshot {
             path: path.into(),
@@ -422,6 +438,7 @@ impl eframe::App for ViewerApp {
             return;
         }
         eframe::set_value(storage, UNITS_KEY, &self.units);
+        eframe::set_value(storage, BASEMAP_KEY, &self.map.basemap);
     }
 
     /// Only what the app saves itself: egui's memory holds the zoom of charts of past flights
