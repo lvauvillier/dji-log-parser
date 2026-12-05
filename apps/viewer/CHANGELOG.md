@@ -17,3 +17,4 @@ All notable changes to the viewer are documented in this file. The viewer has it
 - Satellite: Esri World Imagery under the track, chosen next to the map and kept between launches, with its credit
 - Track: a dashed line in its colors across the gaps in the log, when the radio drops frames, and across frames without position: the aircraft went from one side to the other by a way the log does not tell
 - Flown part: Full or Flown over the map, the whole track or only up to the playhead, growing while it plays
+- Sticks: the two sticks of the remote controller at the playhead over the bottom of the map, as in mode 2, shown or hidden over the map and kept between launches

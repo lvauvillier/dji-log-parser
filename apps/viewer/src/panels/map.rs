@@ -127,6 +127,8 @@ pub struct MapView {
     relief: bool,
     /// Only the part of the track flown up to the playhead
     flown_only: bool,
+    /// The sticks of the remote controller over the map
+    pub sticks: bool,
     track: Option<Track>,
 }
 
@@ -146,6 +148,7 @@ impl MapView {
             color_by: ColorBy::Speed,
             relief,
             flown_only: false,
+            sticks: true,
             track: None,
         }
     }
@@ -372,8 +375,10 @@ pub fn ui(ui: &mut Ui, view: &mut MapView, session: &Session, units: Units, call
         memory,
         track,
         flown_only,
+        sticks,
         ..
     } = view;
+    let sticks = *sticks;
     let until = flown_only.then_some(playhead);
     let Some(track) = track.as_ref() else {
         return;
@@ -421,6 +426,9 @@ pub fn ui(ui: &mut Ui, view: &mut MapView, session: &Session, units: Units, call
                 }
             }
             legend(ui, response.rect, track, units);
+            if sticks {
+                super::sticks::overlay(ui, response.rect, flight, playhead);
+            }
             attribution(ui, response.rect, &attributions);
         })
         .response
@@ -440,6 +448,7 @@ fn controls(ui: &mut Ui, view: &mut MapView, map: Rect) {
     let mut fit_clicked = false;
     let mut relief = view.relief;
     let mut flown_only = view.flown_only;
+    let mut sticks = view.sticks;
     ui.scope_builder(
         UiBuilder::new()
             .max_rect(area)
@@ -455,6 +464,10 @@ fn controls(ui: &mut Ui, view: &mut MapView, map: Rect) {
                         .unwrap_or(0);
                     if let Some(index) = widgets::segmented(ui, &labels, selected) {
                         view.color_by = ColorBy::ALL[index];
+                    }
+                    ui.add_space(4.0);
+                    if widgets::toggle_text(ui, "Sticks", sticks).clicked() {
+                        sticks = !sticks;
                     }
                     ui.add_space(4.0);
                     // The whole track, or only the part flown up to the playhead
@@ -487,6 +500,7 @@ fn controls(ui: &mut Ui, view: &mut MapView, map: Rect) {
         },
     );
     view.flown_only = flown_only;
+    view.sticks = sticks;
     if relief != view.relief {
         view.set_relief(relief);
     }

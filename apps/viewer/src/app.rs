@@ -47,6 +47,8 @@ pub struct Toast {
 const UNITS_KEY: &str = "units";
 /// Where the map's basemap is saved
 const BASEMAP_KEY: &str = "basemap";
+/// Where the choice to show the sticks over the map is saved
+const STICKS_KEY: &str = "sticks";
 
 pub struct ViewerApp {
     pub session: Session,
@@ -92,6 +94,12 @@ impl ViewerApp {
                     .and_then(|storage| eframe::get_value(storage, BASEMAP_KEY))
                 {
                     map.basemap = basemap;
+                }
+                if let Some(sticks) = cc
+                    .storage
+                    .and_then(|storage| eframe::get_value(storage, STICKS_KEY))
+                {
+                    map.sticks = sticks;
                 }
                 map
             },
@@ -439,6 +447,7 @@ impl eframe::App for ViewerApp {
         }
         eframe::set_value(storage, UNITS_KEY, &self.units);
         eframe::set_value(storage, BASEMAP_KEY, &self.map.basemap);
+        eframe::set_value(storage, STICKS_KEY, &self.map.sticks);
     }
 
     /// Only what the app saves itself: egui's memory holds the zoom of charts of past flights

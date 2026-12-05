@@ -161,6 +161,29 @@ pub fn dropdown(ui: &mut Ui, id: &str, options: &[&str], selected: usize) -> Opt
     chosen
 }
 
+/// A label turned on or off, drawn as one segment of [`segmented`]
+pub fn toggle_text(ui: &mut Ui, label: &str, on: bool) -> Response {
+    let font = theme::mono(12.0);
+    let galley = ui
+        .painter()
+        .layout_no_wrap(label.to_owned(), font, Color32::PLACEHOLDER);
+    let height = theme::CONTROL_HEIGHT - 4.0;
+    let size = Vec2::new(galley.size().x + 16.0, height);
+    let (rect, response) = ui.allocate_exact_size(size, Sense::click());
+    response.widget_info(|| WidgetInfo::selected(Role::CheckBox, true, on, label));
+    let radius = CornerRadius::same(theme::CONTROL_RADIUS);
+    let painter = ui.painter();
+    painter.rect_filled(rect, radius, theme::SUNKEN);
+    if on {
+        painter.rect_filled(rect.shrink(2.0), radius, theme::CONTROLS);
+    } else if response.hovered() {
+        painter.rect_filled(rect.shrink(2.0), radius, theme::WASH);
+    }
+    let ink = if on { theme::INK } else { theme::INK_3 };
+    painter.galley(rect.center() - galley.size() / 2.0, galley, ink);
+    response.on_hover_cursor(CursorIcon::PointingHand)
+}
+
 /// One choice among a few, side by side. Returns the newly chosen index.
 pub fn segmented(ui: &mut Ui, options: &[&str], selected: usize) -> Option<usize> {
     let font = theme::mono(12.0);
